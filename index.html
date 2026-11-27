@@ -1,0 +1,3485 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>打造你的古早味滷味 - 選滷汁・夾料・調味・秤重算錢</title>
+  <!-- Three.js 3D 引擎：載入後掛到 window，讓下方一般 script 使用 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    window.THREE = THREE;
+    window.OrbitControls = OrbitControls;
+    window.RoundedBoxGeometry = RoundedBoxGeometry;
+    window.dispatchEvent(new Event('three-ready'));
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #130806;
+      --bg-card: #2c1611;
+      --accent: #e0442a;
+      --accent-glow: rgba(224, 68, 42, 0.45);
+      --sel: #5eead4;
+      --sel-soft: rgba(94, 234, 212, 0.16);
+      --sel-glow: rgba(94, 234, 212, 0.35);
+      --green: #22c55e;
+      --yellow: #facc15;
+      --text-main: #fdf6f2;
+      --text-sub: #bfa396;
+      --line: rgba(255, 230, 214, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--sel);
+      outline-offset: 2px;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 18%, #3d1a11 0%, #0b0403 100%);
+      color: var(--text-main);
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 490px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 950px;
+      background: linear-gradient(180deg, #26120c 0%, #130806 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 230, 214, 0.08);
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        height: 94vh;
+        height: 94dvh;
+        border-radius: 34px;
+      }
+    }
+
+    /* 頂部標題列 */
+    .top-header {
+      padding: 10px 14px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .brand-title .serif {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .brand-title span.highlight {
+      color: var(--yellow);
+      font-style: italic;
+      margin-left: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 230, 214, 0.08);
+      border: 1px solid rgba(255, 230, 214, 0.16);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.94);
+    }
+
+    /* 重量 / 熱量 / 價格 三合一即時數據條 */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(0, 0, 0, 0.32);
+    }
+
+    .stat-box {
+      background: rgba(255, 230, 214, 0.04);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      color: var(--text-sub);
+    }
+
+    .stat-value {
+      font-size: 0.94rem;
+      font-weight: 900;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-weight { color: var(--sel); }
+    .stat-kcal { color: var(--yellow); }
+    .stat-price { color: var(--green); }
+
+    /* 三步驟點餐導覽：① 滷汁加麵 → ② 夾料 → ③ 調味打包 */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .step-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      background: rgba(60, 30, 22, 0.8);
+      border: 1.5px solid rgba(255, 230, 214, 0.12);
+      border-radius: 10px;
+      padding: 5px 7px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .step-tab.active {
+      border-color: var(--sel);
+      background: var(--sel-soft);
+      box-shadow: 0 0 12px var(--sel-glow);
+    }
+
+    .step-tab.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #3d1f17;
+      color: var(--text-sub);
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-tab.done .step-num {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .step-tab.active .step-num {
+      background: var(--sel);
+      color: var(--bg-dark);
+    }
+
+    .step-text {
+      min-width: 0;
+    }
+
+    .step-title,
+    .step-sub {
+      display: block;
+    }
+
+    .step-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .step-sub {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* 3D 滷味碗畫布：拖曳轉動、雙指／滾輪縮放；矮螢幕自動縮小，把空間讓給下方選單 */
+    #scene-3d {
+      width: 100%;
+      height: clamp(220px, 36dvh, 330px);
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene-3d:active {
+      cursor: grabbing;
+    }
+
+    #scene-3d canvas {
+      display: block;
+    }
+
+    .scene-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .scene-float {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 12px;
+      font-weight: 900;
+      color: #4ade80;
+      white-space: nowrap;
+      text-shadow: 0 0 3px #0b0403, 0 0 3px #0b0403, 0 0 3px #0b0403;
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    .scene-float.info {
+      color: #fde047;
+      animation-duration: 1.6s;
+    }
+
+    @keyframes floatUp {
+      from { opacity: 1; translate: 0 0; }
+      to { opacity: 0; translate: 0 -34px; }
+    }
+
+    .scene-main-label {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 16px);
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(20, 9, 6, 0.88);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .scene-main-label.salty {
+      color: #fca5a5;
+    }
+
+    .scene-hint {
+      position: absolute;
+      left: 10px;
+      top: 8px;
+      max-width: calc(100% - 96px);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ead7cc;
+      background: rgba(32, 14, 10, 0.72);
+      padding: 3px 8px;
+      border-radius: 10px;
+      pointer-events: none;
+      transition: opacity 0.5s;
+      z-index: 2;
+    }
+
+    .scene-hint.hide {
+      opacity: 0;
+    }
+
+    .scene-reset {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      z-index: 3;
+    }
+
+    /* 各步驟操作面板 */
+    .menu-section {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(22, 10, 7, 0.96);
+      border-top: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .step-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-bottom: 1px solid rgba(255, 230, 214, 0.06);
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .panel-hint {
+      min-width: 0;
+      font-size: 0.69rem;
+      color: var(--sel);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-hint.salty {
+      color: #fca5a5;
+    }
+
+    /* ① ③ 的選擇卡片 + 選項按鈕 */
+    .step-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .choice-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 230, 214, 0.09);
+      border-radius: 14px;
+      padding: 6px 4px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .choice-name {
+      font-size: 0.82rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .choice-desc {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      margin-bottom: 1px;
+    }
+
+    .sub-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #e6d0c4;
+      margin: 12px 0 6px;
+    }
+
+    .step-body > .sub-label:first-child {
+      margin-top: 0;
+    }
+
+    .opt-buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .opt-buttons.cols-6 { grid-template-columns: repeat(6, 1fr); }
+    .opt-buttons.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .opt-buttons.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    @media (max-width: 359px) {
+      .opt-buttons,
+      .opt-buttons.cols-6 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .opt-buttons.cols-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .opt-btn {
+      background: #2c1611;
+      border: 1px solid rgba(255, 230, 214, 0.13);
+      color: #e6d0c4;
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.16s;
+    }
+
+    .opt-btn small {
+      display: block;
+      font-size: 0.6rem;
+      color: #ab8f82;
+      font-weight: 500;
+    }
+
+    .opt-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: #ff9a7c;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .opt-btn.active small {
+      color: #ffe1d6;
+    }
+
+    .opt-btn.extra-btn.active {
+      background: #4d7c0f;
+      border-color: #a3e635;
+      box-shadow: 0 0 10px rgba(163, 230, 53, 0.4);
+    }
+
+    /* ② 夾料網格 */
+    .dishes-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      align-content: start;
+    }
+
+    .dishes-grid::-webkit-scrollbar,
+    .step-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .dishes-grid::-webkit-scrollbar-thumb,
+    .step-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 230, 214, 0.22);
+      border-radius: 4px;
+    }
+
+    .grid-section-title {
+      grid-column: 1 / -1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      padding: 2px 2px 0;
+    }
+
+    .dish-card {
+      position: relative;
+    }
+
+    .dish-pick {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 230, 214, 0.09);
+      border-radius: 14px;
+      padding: 5px 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    @media (hover: hover) {
+      .dish-pick:hover,
+      .choice-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 230, 214, 0.3);
+      }
+    }
+
+    .dish-pick:active,
+    .choice-card:active {
+      transform: scale(0.95);
+    }
+
+    .dish-card.selected .dish-pick,
+    .choice-card.selected {
+      border-color: var(--accent);
+      background: rgba(224, 68, 42, 0.16);
+      box-shadow: 0 0 12px rgba(224, 68, 42, 0.32);
+    }
+
+    .dish-card.flash .dish-pick {
+      border-color: var(--yellow);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+    }
+
+    .dish-thumb-wrap {
+      width: 56px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #3d221a 0%, #1f0e0a 100%);
+      border: 1px solid rgba(255, 230, 214, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3px;
+      overflow: hidden;
+    }
+
+    .dish-thumb {
+      display: block;
+      width: 54px;
+      height: 42px;
+      pointer-events: none;
+    }
+
+    .dish-badge-count {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.64rem;
+      font-weight: 900;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .dish-remove-btn {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 900;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      z-index: 2;
+    }
+
+    .dish-name,
+    .dish-meta,
+    .dish-price-tag {
+      display: block;
+    }
+
+    .dish-name {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: #fdf6f2;
+      margin-bottom: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .dish-meta {
+      font-size: 0.59rem;
+      color: #ab8f82;
+      line-height: 1.25;
+    }
+
+    .dish-meta .w-tag { color: var(--sel); font-weight: 700; }
+    .dish-meta .k-tag { color: #facc15; }
+
+    .dish-price-tag {
+      margin-top: 2px;
+      font-size: 0.69rem;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    /* 底部：滿額送麵進度 + 上一步 / 下一步 / 結帳 */
+    .bottom-checkout {
+      padding: 6px 14px 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: #0d0504;
+      border-top: 1px solid var(--line);
+    }
+
+    .deal-hint {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      text-align: center;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deal-hint.unlocked {
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    .step-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-back {
+      flex-shrink: 0;
+      background: rgba(255, 230, 214, 0.08);
+      border: 1px solid rgba(255, 230, 214, 0.18);
+      color: var(--text-main);
+      border-radius: 28px;
+      padding: 0 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .checkout-btn {
+      flex: 1;
+      min-width: 0;
+      background: linear-gradient(90deg, #c7321d 0%, #e8542f 50%, #c7321d 100%);
+      border: none;
+      border-radius: 28px;
+      padding: 11px 18px;
+      color: #fff;
+      font-size: 0.94rem;
+      font-weight: 900;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(199, 50, 29, 0.45);
+      transition: transform 0.15s;
+    }
+
+    .checkout-btn:active {
+      transform: scale(0.98);
+    }
+
+    .checkout-btn:disabled {
+      background: #3f2620;
+      color: #ab8f82;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .checkout-btn.ready {
+      animation: readyPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 6px 20px rgba(199, 50, 29, 0.45); }
+      50% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.5), 0 6px 26px rgba(199, 50, 29, 0.7); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .checkout-btn.ready { animation: none; }
+    }
+
+    .checkout-label {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .checkout-right {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 窄螢幕：標題只留「古早味滷味」，讓右上三顆按鈕放得下 */
+    @media (max-width: 419px) {
+      .brand-title .serif:not(.highlight) {
+        display: none;
+      }
+
+      .brand-title span.highlight {
+        margin-left: 0;
+      }
+    }
+
+    /* 矮螢幕：縮小畫布與卡片，讓按鈕不用捲動就看得到 */
+    @media (max-height: 700px) {
+      #scene-3d {
+        height: clamp(170px, 28dvh, 300px);
+      }
+
+      .step-sub,
+      .choice-card .dish-thumb-wrap {
+        display: none;
+      }
+
+      .step-body {
+        padding-top: 8px;
+      }
+
+      .sub-label {
+        margin: 8px 0 4px;
+      }
+
+      .opt-btn {
+        padding: 4px 2px;
+      }
+
+      .deal-hint {
+        margin-bottom: 4px;
+      }
+    }
+
+    /* 操作提示 */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 96px;
+      transform: translate(-50%, 10px);
+      max-width: calc(100% - 32px);
+      background: rgba(32, 14, 10, 0.96);
+      border: 1px solid var(--yellow);
+      color: #fde047;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 18px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 40;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 結帳明細與找錢 Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 5, 3, 0.84);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .receipt-card {
+      background: #fffdf9;
+      color: #2b1a14;
+      width: 100%;
+      max-width: 395px;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      max-height: 88vh;
+      overflow-y: auto;
+      border: 3px solid #c7321d;
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 2px dashed #d8c6bb;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .receipt-header h3 {
+      font-size: 1.12rem;
+      color: #a82418;
+      font-weight: 900;
+    }
+
+    .receipt-header p {
+      font-size: 0.73rem;
+      color: #7a6258;
+      margin-top: 2px;
+    }
+
+    .receipt-list {
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px dotted #d8c6bb;
+    }
+
+    .receipt-row.muted {
+      color: #a8948a;
+    }
+
+    .receipt-row.muted strong {
+      font-weight: 600;
+    }
+
+    .receipt-row-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .receipt-row-sub {
+      font-size: 0.69rem;
+      color: #7a6258;
+    }
+
+    .receipt-price {
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .receipt-summary {
+      background: #f6ede8;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 3px 0;
+      font-weight: 700;
+    }
+
+    .summary-line.salty {
+      color: #c2410c;
+    }
+
+    .summary-line.discount {
+      color: #16a34a;
+    }
+
+    .summary-line.total {
+      font-size: 1.08rem;
+      color: #dc2626;
+      border-top: 1px solid #d8c6bb;
+      padding-top: 6px;
+      margin-top: 6px;
+      font-weight: 900;
+    }
+
+    .cash-section {
+      border-top: 2px dashed #d8c6bb;
+      padding-top: 10px;
+    }
+
+    .cash-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .cash-btns {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+
+    .cash-btn {
+      background: #eee2dc;
+      border: none;
+      padding: 7px 2px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #2b1a14;
+      transition: 0.15s;
+    }
+
+    .cash-btn.short {
+      opacity: 0.45;
+    }
+
+    .cash-btn.active {
+      background: #0f766e;
+      color: #fff;
+      opacity: 1;
+    }
+
+    .cash-custom {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .cash-custom input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      border: 1.5px solid #d8c6bb;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #2b1a14;
+      background: #fff;
+    }
+
+    .cash-result {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #0f766e;
+    }
+
+    .cash-result.pending {
+      color: #7a6258;
+      font-weight: 700;
+    }
+
+    .cash-result.short {
+      color: #dc2626;
+    }
+
+    .close-modal-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: #2b1a14;
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 頂部列 -->
+  <div class="top-header">
+    <div class="brand-title">
+      <span class="serif">Build your</span>
+      <span class="serif highlight">古早味滷味</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" type="button" onclick="randomBowl()">🎲 隨機</button>
+      <button class="btn-mini" type="button" onclick="clearAll()">🔄 重來</button>
+      <button class="btn-mini" type="button" id="btn-sound" onclick="toggleSound()" aria-label="音效開關">🔊</button>
+    </div>
+  </div>
+
+  <!-- 即時秤重 / 卡路里 / 價格儀表板 -->
+  <div class="stats-bar">
+    <div class="stat-box">
+      <span class="stat-label">⚖️ 滷味總重量</span>
+      <span class="stat-value stat-weight" id="ui-total-weight">0 g</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">🔥 總卡路里</span>
+      <span class="stat-value stat-kcal" id="ui-total-kcal">0 kcal</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">💰 滷味總價</span>
+      <span class="stat-value stat-price" id="ui-total-price">NT$ 0</span>
+    </div>
+  </div>
+
+  <!-- 三步驟點餐導覽：① 滷汁加麵 → ② 夾料 → ③ 調味打包 -->
+  <nav class="stepper" aria-label="點餐步驟">
+    <button class="step-tab" type="button" id="step-tab-1" onclick="goToStep(1)">
+      <span class="step-num" id="step-num-1">1</span>
+      <span class="step-text">
+        <span class="step-title">滷汁・加麵</span>
+        <span class="step-sub" id="step-sub-1">醬滷／麻辣／藥膳</span>
+      </span>
+    </button>
+    <button class="step-tab" type="button" id="step-tab-2" onclick="goToStep(2)">
+      <span class="step-num" id="step-num-2">2</span>
+      <span class="step-text">
+        <span class="step-title">夾料</span>
+        <span class="step-sub" id="step-sub-2">已夾 0 份</span>
+      </span>
+    </button>
+    <button class="step-tab" type="button" id="step-tab-3" onclick="goToStep(3)">
+      <span class="step-num" id="step-num-3">3</span>
+      <span class="step-text">
+        <span class="step-title">調味・打包</span>
+        <span class="step-sub" id="step-sub-3">辣度・酸菜蔥花</span>
+      </span>
+    </button>
+  </nav>
+
+  <!-- 3D 滷味碗：拖曳轉動、雙指／滾輪縮放、點碗裡的料看份量 -->
+  <div id="scene-3d">
+    <div class="scene-labels" id="scene-labels"></div>
+    <div class="scene-main-label" id="scene-main-label"></div>
+    <div class="scene-hint" id="scene-hint">👆 拖曳轉動・雙指／滾輪縮放・點碗裡的料看份量</div>
+    <button class="btn-mini scene-reset" type="button" id="scene-reset" onclick="if (bowlView) bowlView.resetView()">⟲ 視角</button>
+  </div>
+
+  <!-- 各步驟操作面板 -->
+  <div class="menu-section">
+    <!-- ① 滷汁 + 加麵 + 加湯 -->
+    <section class="step-panel" id="panel-1">
+      <div class="panel-head">
+        <span class="panel-title">🍲 ① 選滷汁與加麵</span>
+        <span class="panel-hint" id="ui-broth-detail"></span>
+      </div>
+      <div class="step-body">
+        <div class="choice-grid" id="broth-grid"></div>
+        <div class="sub-label">🍜 加麵（夾料滿 $120 加麵免費），可改成湯滷味</div>
+        <div class="opt-buttons cols-6" id="noodle-buttons"></div>
+      </div>
+    </section>
+
+    <!-- ② 夾料 -->
+    <section class="step-panel" id="panel-2" hidden>
+      <div class="panel-head">
+        <span class="panel-title">🥢 ② 夾料（點一次 = 一份）</span>
+        <span class="panel-hint" id="ui-item-hint"></span>
+      </div>
+      <div class="dishes-grid" id="grid-items"></div>
+    </section>
+
+    <!-- ③ 辣度 + 配料 + 內用外帶 -->
+    <section class="step-panel" id="panel-3" hidden>
+      <div class="panel-head">
+        <span class="panel-title">🌶️ ③ 調味・打包</span>
+        <span class="panel-hint" id="ui-season-hint"></span>
+      </div>
+      <div class="step-body">
+        <div class="sub-label">🌶️ 辣度</div>
+        <div class="opt-buttons" id="spice-buttons"></div>
+        <div class="sub-label">🧄 免費配料（可複選）</div>
+        <div class="opt-buttons cols-4" id="condiment-buttons"></div>
+        <div class="sub-label">🥡 內用／外帶</div>
+        <div class="opt-buttons cols-2" id="pack-buttons"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 底部：滿額送麵進度 + 上一步 / 下一步 / 結帳 -->
+  <div class="bottom-checkout">
+    <div class="deal-hint" id="ui-deal-hint"></div>
+    <div class="step-nav">
+      <button class="nav-back" type="button" id="btn-back" onclick="goToStep(state.step - 1)" hidden>← 上一步</button>
+      <button class="checkout-btn" type="button" id="btn-next" onclick="goNextStep()">
+        <span class="checkout-label" id="ui-next-label">下一步：夾料 →</span>
+        <span class="checkout-right" id="ui-checkout-btn-text">NT$ 0</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 結帳收據與找錢 Modal -->
+  <div class="modal-backdrop" id="checkout-modal" onclick="if (event.target === this) closeCheckoutModal()">
+    <div class="receipt-card" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+      <div class="receipt-header">
+        <h3 id="receipt-title">🥢 灶腳古早味滷味・秤重營養結帳單</h3>
+        <p>滷汁・加麵・每樣夾料・調味・重量(g)・熱量(kcal)・鈉含量・金額明細</p>
+      </div>
+      <div class="receipt-list" id="receipt-items"></div>
+      <div class="receipt-summary" id="receipt-summary"></div>
+
+      <div class="cash-section">
+        <div class="cash-title">💵 付現找錢試算：顧客付了多少？</div>
+        <div class="cash-btns" id="cash-btns"></div>
+        <label class="cash-custom">
+          <span>其他金額 NT$</span>
+          <input type="number" id="cash-input" inputmode="numeric" min="0" step="1" placeholder="自行輸入" oninput="setPaidCashFromInput(this.value)">
+        </label>
+        <div class="cash-result pending" id="cash-change-result"></div>
+      </div>
+
+      <button class="close-modal-btn" type="button" onclick="closeCheckoutModal()">繼續調整滷味</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 資料庫：3 種滷汁、4 種麵、24 種夾料（每份的重量・熱量・價格）、辣度與配料
+ *    鈉含量 = 夾料吸附的滷汁 + 麵 + 湯 + 辣油 + 酸菜，粗估給大家參考
+ * ============================================================================
+ */
+const TAU = Math.PI * 2;
+
+// 3 種滷汁：absorb 每克料吸附的熱量、naPerG 每克料吸附的鈉、soup* 是加湯時那碗湯的數值
+const BROTHS = [
+  {
+    id: 'classic', name: '古早味醬滷', short: '醬滷', desc: '醬香回甘', surcharge: 0,
+    absorb: 0.1, naPerG: 3.2, soupKcal: 40, soupNaPerG: 3.5,
+    soupColor: '#6b3410', thumb: ['#8a4a1c', '#4a2008']
+  },
+  {
+    id: 'mala', name: '麻辣滷', short: '麻辣', desc: '花椒辣油', surcharge: 10,
+    absorb: 0.35, naPerG: 3.8, soupKcal: 140, soupNaPerG: 4,
+    soupColor: '#a8321a', thumb: ['#d0482a', '#7a1a0c']
+  },
+  {
+    id: 'herbal', name: '藥膳滷', short: '藥膳', desc: '當歸枸杞', surcharge: 15,
+    absorb: 0.05, naPerG: 2.6, soupKcal: 30, soupNaPerG: 2.8,
+    soupColor: '#3e2614', thumb: ['#5a3a1e', '#24140a']
+  }
+];
+
+const NOODLES = [
+  { id: 'none',    name: '不加麵', weight: 0,   kcal: 0,   price: 0 },
+  { id: 'instant', name: '泡麵',   weight: 90,  kcal: 230, price: 15, tex: { base: '#e3bd6c', strands: ['#f3d68e', '#c99a48'], w: 3, wave: 0.55 } },
+  { id: 'glass',   name: '冬粉',   weight: 120, kcal: 140, price: 15, tex: { base: '#b9a890', strands: ['#e9e1d2', '#cdbfa8'], w: 2.4, wave: 0.12 } },
+  { id: 'yi_mian', name: '意麵',   weight: 130, kcal: 260, price: 20, tex: { base: '#d39f45', strands: ['#ebc06a', '#b9832e'], w: 4, wave: 0.3 } },
+  { id: 'udon',    name: '烏龍麵', weight: 180, kcal: 250, price: 25, tex: { base: '#e6dcc4', strands: ['#f8f2e4', '#d2c4a4'], w: 7, wave: 0.08 } }
+];
+
+const SOUP = { name: '加湯（湯滷味）', weight: 200 };
+
+// 24 種夾料：shape 決定 3D 形狀，pieces 一份幾塊，look 是表面顏色與斑點
+const ITEMS = [
+  // 🥬 蔬菜菇類
+  { id: 'cabbage',     group: 'veg', name: '高麗菜', unit: '一份',  weight: 80, kcal: 20,  price: 25, shape: 'leaf', pieces: 2, size: 3.0 },
+  { id: 'bok_choy',    group: 'veg', name: '青江菜', unit: '一份',  weight: 70, kcal: 12,  price: 25, shape: 'leaf', pieces: 2, size: 3.0 },
+  { id: 'baby_corn',   group: 'veg', name: '玉米筍', unit: '3 根',  weight: 45, kcal: 14,  price: 20, shape: 'corn', pieces: 3 },
+  { id: 'enoki',       group: 'veg', name: '金針菇', unit: '一份',  weight: 60, kcal: 22,  price: 25, shape: 'leaf', pieces: 1, size: 3.0 },
+  { id: 'king_oyster', group: 'veg', name: '杏鮑菇', unit: '3 片',  weight: 60, kcal: 22,  price: 25, shape: 'disc', pieces: 3, look: { col: '#d9c39a', spec: '#b39466', n: 40 } },
+  { id: 'broccoli',    group: 'veg', name: '花椰菜', unit: '3 朵',  weight: 60, kcal: 20,  price: 25, shape: 'floret', pieces: 3 },
+  { id: 'kelp',        group: 'veg', name: '海帶',   unit: '1 片',  weight: 40, kcal: 8,   price: 15, shape: 'leaf', pieces: 1, size: 3.0 },
+  { id: 'wood_ear',    group: 'veg', name: '黑木耳', unit: '一份',  weight: 40, kcal: 10,  price: 20, shape: 'leaf', pieces: 2, size: 2.3 },
+  // 🫘 豆製品・火鍋料
+  { id: 'dried_tofu',  group: 'tofu', name: '豆干',     unit: '1 塊', weight: 45, kcal: 75,  price: 10, shape: 'block', dims: [2.3, 0.9, 2.3], look: { col: '#8e5628', spec: '#6a3d18', n: 50 } },
+  { id: 'baiye_tofu',  group: 'tofu', name: '百頁豆腐', unit: '1 塊', weight: 60, kcal: 135, price: 15, shape: 'block', dims: [2.5, 1.3, 1.7], look: { col: '#e2bf78', spec: '#b98d45', n: 70 } },
+  { id: 'fried_tofu',  group: 'tofu', name: '油豆腐',   unit: '1 塊', weight: 40, kcal: 110, price: 10, shape: 'block', dims: [1.8, 1.6, 1.8], look: { col: '#b9772f', spec: '#8a521c', n: 90 } },
+  { id: 'tofu_skin',   group: 'tofu', name: '豆皮捲',   unit: '1 捲', weight: 40, kcal: 160, price: 15, shape: 'roll', look: { col: '#c99545', spec: '#9a6a2a', n: 40 } },
+  { id: 'rice_blood',  group: 'tofu', name: '米血',     unit: '1 塊', weight: 60, kcal: 120, price: 15, shape: 'block', dims: [2.4, 1.0, 1.6], look: { col: '#2c1b1d', spec: '#cfc3ba', n: 140 } },
+  { id: 'tempura',     group: 'tofu', name: '甜不辣',   unit: '2 片', weight: 45, kcal: 95,  price: 10, shape: 'block', pieces: 2, dims: [2.2, 0.5, 1.3], look: { col: '#cf8f45', spec: '#a8692a', n: 40 } },
+  { id: 'oden',        group: 'tofu', name: '黑輪',     unit: '1 條', weight: 50, kcal: 90,  price: 15, shape: 'stick', look: { col: '#c2925a', spec: '#8f6234', n: 60 } },
+  { id: 'fish_cake',   group: 'tofu', name: '魚板',     unit: '2 片', weight: 40, kcal: 45,  price: 10, shape: 'halfmoon', pieces: 2 },
+  // 🍖 肉類・丸子・蛋
+  { id: 'pork_ball',     group: 'meat', name: '貢丸', unit: '2 顆',     weight: 50, kcal: 110, price: 15, shape: 'ball', pieces: 2, r: 0.85, look: { col: '#9a6436', spec: '#5e3a1c', n: 80 } },
+  { id: 'fish_ball',     group: 'meat', name: '魚丸', unit: '2 顆',     weight: 50, kcal: 75,  price: 15, shape: 'ball', pieces: 2, r: 0.8, look: { col: '#e8dcc8', spec: '#c9b89c', n: 40 } },
+  { id: 'quail_egg',     group: 'meat', name: '鳥蛋', unit: '4 顆',     weight: 40, kcal: 65,  price: 15, shape: 'egg_small', pieces: 4, look: { col: '#8a5a2c', spec: '#6b4320', n: 20 } },
+  { id: 'braised_egg',   group: 'meat', name: '滷蛋', unit: '1 顆切半', weight: 55, kcal: 80,  price: 15, shape: 'half_egg', pieces: 2, look: { col: '#7a4a22', spec: '#5a3214', n: 30 } },
+  { id: 'duck_blood',    group: 'meat', name: '鴨血', unit: '1 塊',     weight: 60, kcal: 30,  price: 15, shape: 'block', dims: [2.0, 1.2, 1.6], look: { col: '#5a1c1a', spec: '#3c0f0e', n: 30 } },
+  { id: 'chicken_heart', group: 'meat', name: '雞心', unit: '3 顆',     weight: 45, kcal: 70,  price: 20, shape: 'heart', pieces: 3, look: { col: '#6e2c1f', spec: '#4a1a10', n: 30 } },
+  { id: 'intestine',     group: 'meat', name: '大腸', unit: '3 段',     weight: 60, kcal: 180, price: 35, shape: 'ring', pieces: 3, look: { col: '#9a5a28', spec: '#c98a4a', n: 40 } },
+  { id: 'chicken_wing',  group: 'meat', name: '雞翅', unit: '1 支',     weight: 70, kcal: 160, price: 30, shape: 'wing', look: { col: '#a8662a', spec: '#7a4418', n: 50 } }
+];
+const ITEM_MAP = Object.fromEntries(ITEMS.map(t => [t.id, t]));
+const ITEM_GROUPS = [
+  { id: 'veg',  title: '🥬 蔬菜菇類' },
+  { id: 'tofu', title: '🫘 豆製品・火鍋料' },
+  { id: 'meat', title: '🍖 肉類・丸子・蛋' }
+];
+
+const SPICE_LEVELS = [
+  { id: 0, name: '不辣', kcal: 0,  na: 0,   flakes: 0 },
+  { id: 1, name: '小辣', kcal: 10, na: 40,  flakes: 8 },
+  { id: 2, name: '中辣', kcal: 20, na: 80,  flakes: 16 },
+  { id: 3, name: '大辣', kcal: 35, na: 120, flakes: 26 },
+  { id: 4, name: '爆辣', kcal: 50, na: 160, flakes: 40 }
+];
+
+const CONDIMENTS = [
+  { id: 'pickles',  name: '酸菜', weight: 15, kcal: 5, na: 300, count: 16 },
+  { id: 'scallion', name: '蔥花', weight: 5,  kcal: 1, na: 0,   count: 26 },
+  { id: 'garlic',   name: '蒜泥', weight: 5,  kcal: 7, na: 0,   count: 14 },
+  { id: 'cilantro', name: '香菜', weight: 3,  kcal: 1, na: 0,   count: 10 }
+];
+
+const PACKS = [
+  { id: 'dine',     name: '內用瓷碗', price: 0 },
+  { id: 'takeout',  name: '外帶紙碗', price: 2 }
+];
+
+const MAX_PORTIONS = 20;          // 碗最多裝幾份
+const FREE_NOODLE_AT = 120;       // 夾料滿多少加麵免費
+const DAILY_NA = 2400;            // 每日鈉建議攝取量 (mg)
+const CASH_BILLS = [100, 200, 500, 1000];
+
+// 固定種子的亂數：同一份料每次擺的位置都一樣
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * ============================================================================
+ * 2. 遊戲狀態管理與音效合成器
+ * ============================================================================
+ */
+const state = {
+  step: 1,               // 1: 滷汁加麵 → 2: 夾料 → 3: 調味打包
+  broth: null,           // 'classic' | 'mala' | 'herbal'，選好滷汁才能往下一步
+  noodle: 'none',
+  soup: false,           // 是否加湯（湯滷味）
+  items: [],             // 夾料，依夾的順序排：['pork_ball', 'cabbage', ...]
+  spice: null,           // 0 ~ 4，null 代表還沒決定
+  condiments: [],        // ['pickles', 'scallion', ...]
+  pack: 'dine',
+  cashChoice: null,      // 顧客付款方式：null 未選 | 'exact' 付剛好 | 面額數字 | 'custom' 自行輸入
+  customCash: null,
+  soundOn: true
+};
+
+let audioCtx = null;
+function playTone(freq = 440, type = 'sine', duration = 0.09) {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.75, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/**
+ * ============================================================================
+ * 3. Canvas 2D 手繪引擎：24 種夾料縮圖、滷汁縮圖、葉菜／配料貼圖、麵條與湯面貼圖
+ * ============================================================================
+ */
+
+// 顏色調亮（amt > 0）或調暗（amt < 0）
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const t = amt < 0 ? 0 : 255;
+  const p = Math.abs(amt);
+  const mix = c => Math.round(c + (t - c) * p);
+  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
+
+function ball2d(ctx, x, y, r, col, rnd, speck) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, shade(col, 0.35));
+  g.addColorStop(0.6, col);
+  g.addColorStop(1, shade(col, -0.45));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  if (speck) {
+    ctx.fillStyle = speck;
+    for (let i = 0; i < r * 1.6; i++) {
+      const a = rnd() * TAU;
+      const d = Math.sqrt(rnd()) * r * 0.85;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.5 + rnd() * 0.7, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.42, r * 0.28, r * 0.16, -0.5, 0, TAU); ctx.fill();
+}
+
+// 2.5D 方塊：前側面較暗、頂面較亮；回傳頂面範圍方便加花紋
+function block2d(ctx, x, y, w, d, h, col, rad = 2.5) {
+  ctx.fillStyle = shade(col, -0.32);
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h, w, h + d / 2, rad); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h - d / 2, w, d, rad); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x - w / 2 + rad, y - h - d / 2 + 0.8); ctx.lineTo(x + w / 2 - rad, y - h - d / 2 + 0.8); ctx.stroke();
+  return { x: x - w / 2, y: y - h - d / 2, w, d };
+}
+
+function dots2d(ctx, rect, rnd, col, n, r = 0.8) {
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    ctx.ellipse(rect.x + 2 + rnd() * (rect.w - 4), rect.y + 1.5 + rnd() * (rect.d - 3), r * (0.6 + rnd() * 0.8), r * (0.5 + rnd() * 0.5), rnd() * 3, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// 橫躺的圓柱（豆皮捲、黑輪）
+function cyl2d(ctx, x, y, len, r, rot, col, spiral = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, shade(col, 0.3));
+  g.addColorStop(0.45, col);
+  g.addColorStop(1, shade(col, -0.4));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(-len / 2, -r, len, r * 2, r); ctx.fill();
+  ctx.fillStyle = shade(col, 0.12);
+  ctx.strokeStyle = shade(col, -0.35);
+  ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.ellipse(len / 2 - r * 0.45, 0, r * 0.5, r * 0.95, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  if (spiral) {
+    ctx.beginPath();
+    for (let t = 0; t < TAU * 2; t += 0.2) {
+      const k = t / (TAU * 2);
+      ctx.lineTo(len / 2 - r * 0.45 + Math.cos(t) * r * 0.45 * k, Math.sin(t) * r * 0.85 * k);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function leaf2d(ctx, x, y, rx, ry, rot, col, vein, veinW, rnd) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = shade(col, -0.3);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * TAU;
+    const wob = 1 + 0.06 * Math.sin(a * 9 + rnd() * 0.5);
+    ctx.lineTo(Math.cos(a) * rx * wob, Math.sin(a) * ry * wob);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = vein;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = veinW;
+  ctx.beginPath(); ctx.moveTo(-rx * 0.8, ry * 0.1); ctx.quadraticCurveTo(0, -ry * 0.2, rx * 0.75, 0); ctx.stroke();
+  ctx.lineWidth = veinW * 0.4;
+  [-0.4, 0, 0.4].forEach(k => {
+    ctx.beginPath(); ctx.moveTo(rx * k, -ry * 0.05); ctx.lineTo(rx * k + rx * 0.2, -ry * 0.65); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rx * k, ry * 0.05); ctx.lineTo(rx * k + rx * 0.2, ry * 0.65); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// 青江菜：白綠色菜梗 + 深綠葉子
+function bokchoy2d(ctx, x, y, rot, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(s, s);
+  const g = ctx.createLinearGradient(-16, 0, 4, 0);
+  g.addColorStop(0, '#eef6e2');
+  g.addColorStop(1, '#b9dc96');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-17, -3); ctx.quadraticCurveTo(-4, -5.5, 3, -4); ctx.lineTo(3, 4); ctx.quadraticCurveTo(-4, 5.5, -17, 3); ctx.closePath(); ctx.fill();
+  const lg = ctx.createLinearGradient(0, -9, 0, 9);
+  lg.addColorStop(0, '#2f7a2c');
+  lg.addColorStop(1, '#4b9c3c');
+  ctx.fillStyle = lg;
+  ctx.beginPath(); ctx.ellipse(8, 0, 11.5, 8.5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#a8d48a';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(17, 0); ctx.stroke();
+  ctx.restore();
+}
+
+function corn2d(ctx, x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#efc04a';
+  ctx.strokeStyle = '#c79422';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(-12, -4); ctx.quadraticCurveTo(4, -4.5, 12, 0); ctx.quadraticCurveTo(4, 4.5, -12, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9a52e';
+  for (let i = -10; i < 9; i += 3) {
+    const h = 3.2 * (1 - (i + 10) / 24);
+    ctx.beginPath(); ctx.arc(i, -h * 0.5, 0.75, 0, TAU); ctx.arc(i + 1.5, h * 0.5, 0.75, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function enoki2d(ctx, x, y, s, rnd) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const a = -0.5 + (i / 13) * 1.0 + (rnd() - 0.5) * 0.1;
+    const len = 12 + rnd() * 3;
+    const ex = -6 + Math.cos(a) * len;
+    const ey = Math.sin(a) * len;
+    ctx.strokeStyle = i % 2 ? '#efe4c8' : '#f8f1de';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-6 + Math.cos(a) * len * 0.5, ey * 0.4, ex, ey); ctx.stroke();
+    ctx.fillStyle = '#e8d8b2';
+    ctx.beginPath(); ctx.ellipse(ex, ey, 1.6, 1.2, a, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = '#c4a87a';
+  ctx.beginPath(); ctx.ellipse(-7, 0, 3.4, 4.6, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function disc2d(ctx, x, y, rx, ry, h, top, rim) {
+  ctx.fillStyle = shade(rim, -0.1);
+  ctx.beginPath(); ctx.ellipse(x, y + h, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.fillRect(x - rx, y, rx * 2, h);
+  ctx.fillStyle = top;
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(160, 120, 70, 0.45)';
+  ctx.lineWidth = 0.6;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath(); ctx.moveTo(x + i * rx * 0.3, y - ry * 0.75); ctx.lineTo(x + i * rx * 0.35, y + ry * 0.75); ctx.stroke();
+  }
+}
+
+function floret2d(ctx, x, y, r, rnd) {
+  ctx.fillStyle = '#b9d98e';
+  ctx.beginPath(); ctx.roundRect(x - r * 0.25, y, r * 0.5, r * 0.9, 2); ctx.fill();
+  [[-0.45, -0.1], [0.45, -0.1], [0, -0.45], [-0.2, 0.2], [0.25, 0.2]].forEach(([dx, dy]) => {
+    const cx = x + dx * r;
+    const cy = y + dy * r;
+    ctx.fillStyle = '#2f6b2a';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.42, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4a8e3a';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(cx + (rnd() - 0.5) * r * 0.4, cy + (rnd() - 0.5) * r * 0.4, r * 0.1, 0, TAU); ctx.fill();
+    }
+  });
+}
+
+// 海帶：深綠色波浪片
+function kelp2d(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#2d4a22';
+  ctx.beginPath();
+  for (let i = 0; i <= 20; i++) ctx.lineTo(-14 + i * 1.4, -5 + Math.sin(i * 0.9) * 1.6);
+  for (let i = 20; i >= 0; i--) ctx.lineTo(-14 + i * 1.4, 5 + Math.sin(i * 0.9 + 0.8) * 1.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(140, 180, 110, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= 20; i++) ctx.lineTo(-13 + i * 1.3, -1.5 + Math.sin(i * 0.9 + 0.3) * 1.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function woodear2d(ctx, x, y, r, rnd) {
+  ctx.fillStyle = '#2a1b16';
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * TAU;
+    const rr = r * (0.75 + 0.25 * Math.sin(a * 5 + rnd()));
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.7);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120, 92, 78, 0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x - r * 0.1, y - r * 0.05, r * 0.45, 3.4, 5.4); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * 0.15, y + r * 0.1, r * 0.28, 0.2, 2.4); ctx.stroke();
+}
+
+function halfmoon2d(ctx, x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(1, 0.7);
+  ctx.fillStyle = '#d9cfc6';
+  ctx.beginPath(); ctx.arc(0, 3, r, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fbf6f0';
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ec7493';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(0, 0, r - 1.2, Math.PI + 0.05, -0.05); ctx.stroke();
+  ctx.restore();
+}
+
+function egg2d(ctx, x, y, rx, ry, col) {
+  const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.4, 1, x, y, ry);
+  g.addColorStop(0, shade(col, 0.35));
+  g.addColorStop(1, shade(col, -0.35));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.beginPath(); ctx.ellipse(x - rx * 0.3, y - ry * 0.4, rx * 0.25, ry * 0.15, -0.4, 0, TAU); ctx.fill();
+}
+
+function halfEgg2d(ctx, x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#5a3214';
+  ctx.beginPath(); ctx.ellipse(0, 2.5, r, r * 0.72, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#7a4a22';
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.72, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#efe1c4';
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.84, r * 0.6, 0, 0, TAU); ctx.fill();
+  const yg = ctx.createRadialGradient(-1, -1, 0.5, 0, 0, r * 0.45);
+  yg.addColorStop(0, '#f6c24e');
+  yg.addColorStop(1, '#d9902a');
+  ctx.fillStyle = yg;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.45, r * 0.33, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function heart2d(ctx, x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 9);
+  g.addColorStop(0, '#9a4a36');
+  g.addColorStop(1, '#4a1a10');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, 9); ctx.quadraticCurveTo(-8, 2, -6, -4); ctx.quadraticCurveTo(0, -9, 6, -4); ctx.quadraticCurveTo(8, 2, 0, 9); ctx.fill();
+  ctx.fillStyle = '#e8d4b8';
+  ctx.beginPath(); ctx.ellipse(0, -5.5, 4.5, 1.6, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function ring2d(ctx, x, y, r) {
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#6e3a14';
+  ctx.lineWidth = r * 0.75;
+  ctx.beginPath(); ctx.ellipse(x, y + 1.5, r, r * 0.7, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = '#a8662e';
+  ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240, 190, 120, 0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r * 0.85, 0, 3.6, 4.8); ctx.stroke();
+}
+
+function wing2d(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.2);
+  const g = ctx.createLinearGradient(0, -10, 0, 10);
+  g.addColorStop(0, '#d08a40');
+  g.addColorStop(0.5, '#a8662a');
+  g.addColorStop(1, '#6a3a14');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-24, -3);
+  ctx.quadraticCurveTo(-10, -12, 6, -8);
+  ctx.quadraticCurveTo(22, -6, 24, 2);
+  ctx.quadraticCurveTo(20, 10, 4, 8);
+  ctx.quadraticCurveTo(-12, 10, -24, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 230, 180, 0.5)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-14, -5); ctx.quadraticCurveTo(0, -9, 14, -4); ctx.stroke();
+  ctx.fillStyle = 'rgba(60, 30, 10, 0.45)';
+  [[-8, 2], [3, 0], [12, 3]].forEach(([dx, dy]) => {
+    ctx.beginPath(); ctx.arc(dx, dy, 1.2, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+}
+
+// 夾料縮圖：一份料的樣子
+function drawItemThumb(ctx, item) {
+  const rnd = makeRng(hashStr('thumb|' + item.id));
+  switch (item.id) {
+    case 'cabbage':
+      [[-11, 3, 19, 12, -0.35, '#c4e29b'], [10, 2, 20, 12, 0.4, '#b2d785'], [-1, -5, 18, 11, 0.05, '#d6ecb4']]
+        .forEach(([x, y, rx, ry, rot, c]) => leaf2d(ctx, x, y, rx, ry, rot, c, 'rgba(255, 255, 255, 0.85)', 2.6, rnd));
+      break;
+    case 'bok_choy':
+      bokchoy2d(ctx, -4, 5, -0.25, 1.1);
+      bokchoy2d(ctx, 2, -5, 0.3, 1.05);
+      break;
+    case 'baby_corn':
+      [[-11, 4, -0.5], [0, -4, -0.1], [11, 4, 0.4]].forEach(([x, y, rot]) => corn2d(ctx, x, y, rot));
+      break;
+    case 'enoki':
+      enoki2d(ctx, 2, 0, 1.6, rnd);
+      break;
+    case 'king_oyster':
+      [[-14, 4], [0, -5], [14, 3]].forEach(([x, y]) => disc2d(ctx, x, y, 11, 6.5, 3, '#efe2c4', '#b48e5e'));
+      break;
+    case 'broccoli':
+      [[-13, 2], [1, -5], [13, 3]].forEach(([x, y]) => floret2d(ctx, x, y, 10, rnd));
+      break;
+    case 'kelp':
+      kelp2d(ctx, 0, 0, 1.6);
+      break;
+    case 'wood_ear':
+      [[-10, 2, 13], [9, -2, 14], [0, 7, 10]].forEach(([x, y, r]) => woodear2d(ctx, x, y, r, rnd));
+      break;
+    case 'dried_tofu': {
+      const t = block2d(ctx, 0, 8, 40, 22, 9, '#a5662f');
+      ctx.strokeStyle = 'rgba(80, 40, 10, 0.4)';
+      ctx.lineWidth = 0.8;
+      for (let i = 1; i < 6; i++) {
+        ctx.beginPath(); ctx.moveTo(t.x + (t.w / 6) * i, t.y + 1); ctx.lineTo(t.x + (t.w / 6) * i, t.y + t.d - 1); ctx.stroke();
+      }
+      break;
+    }
+    case 'baiye_tofu': {
+      const t = block2d(ctx, 0, 9, 42, 20, 13, '#e6c47e');
+      dots2d(ctx, t, rnd, '#b98d45', 18);
+      break;
+    }
+    case 'fried_tofu': {
+      const t = block2d(ctx, 0, 10, 30, 20, 16, '#c3803a');
+      dots2d(ctx, t, rnd, '#8a521c', 26);
+      break;
+    }
+    case 'tofu_skin':
+      cyl2d(ctx, 0, 0, 46, 9, -0.12, '#cf9b4c', true);
+      break;
+    case 'rice_blood': {
+      const t = block2d(ctx, 0, 8, 42, 22, 10, '#33201f');
+      dots2d(ctx, t, rnd, '#e0d6cc', 60, 0.9);
+      break;
+    }
+    case 'tempura':
+      block2d(ctx, -6, 9, 36, 18, 5, '#c98840', 6);
+      block2d(ctx, 7, 0, 36, 18, 5, '#d69a4e', 6);
+      break;
+    case 'oden':
+      cyl2d(ctx, 0, 0, 54, 8, -0.15, '#c4935a');
+      ctx.fillStyle = 'rgba(110, 70, 30, 0.45)';
+      [[-14, -1], [-2, 1], [10, -2], [18, 2]].forEach(([dx, dy]) => {
+        ctx.beginPath(); ctx.ellipse(dx, dy, 2.2, 1.2, 0, 0, TAU); ctx.fill();
+      });
+      break;
+    case 'fish_cake':
+      halfmoon2d(ctx, -9, 6, 15, -0.2);
+      halfmoon2d(ctx, 9, -1, 15, 0.25);
+      break;
+    case 'pork_ball':
+      ball2d(ctx, -10, 2, 13, '#9a6436', rnd, '#5e3a1c');
+      ball2d(ctx, 11, -1, 13, '#a06a3a', rnd, '#5e3a1c');
+      break;
+    case 'fish_ball':
+      ball2d(ctx, -10, 2, 13, '#ebe2d2', rnd, null);
+      ball2d(ctx, 11, -1, 13, '#f1e9db', rnd, null);
+      break;
+    case 'quail_egg':
+      [[-15, 3], [-4, -4], [7, 3], [17, -3]].forEach(([x, y]) => egg2d(ctx, x, y, 6.5, 8.5, '#8a5a2c'));
+      break;
+    case 'braised_egg':
+      halfEgg2d(ctx, -11, 2, 14, -0.15);
+      halfEgg2d(ctx, 12, -1, 14, 0.2);
+      break;
+    case 'duck_blood': {
+      const t = block2d(ctx, 0, 9, 36, 22, 13, '#5e1d1b');
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.beginPath(); ctx.ellipse(t.x + t.w * 0.35, t.y + t.d * 0.35, 8, 2.5, -0.1, 0, TAU); ctx.fill();
+      dots2d(ctx, t, rnd, 'rgba(30, 6, 6, 0.6)', 10, 1);
+      break;
+    }
+    case 'chicken_heart':
+      [[-14, 3, -0.4], [0, -4, 0.2], [14, 2, 0.6]].forEach(([x, y, rot]) => heart2d(ctx, x, y, rot));
+      break;
+    case 'intestine':
+      [[-14, 3], [0, -4], [14, 2]].forEach(([x, y]) => ring2d(ctx, x, y, 8));
+      break;
+    case 'chicken_wing':
+      wing2d(ctx, 0, 0);
+      break;
+  }
+}
+
+// 滷汁縮圖：一碗湯
+function drawBrothThumb(ctx, broth) {
+  const rnd = makeRng(hashStr('broth-thumb|' + broth.id));
+  ctx.fillStyle = '#d8d2c8';
+  ctx.beginPath(); ctx.ellipse(0, 5, 36, 19, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f7f4ee';
+  ctx.beginPath(); ctx.ellipse(0, 0, 36, 18, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#2f5fa7';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  const g = ctx.createRadialGradient(-6, -4, 2, 0, 1, 30);
+  g.addColorStop(0, broth.thumb[0]);
+  g.addColorStop(1, broth.thumb[1]);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, 1, 30, 14, 0, 0, TAU); ctx.fill();
+
+  if (broth.id === 'classic') {
+    // 八角
+    ctx.save();
+    ctx.translate(-8, 0);
+    ctx.fillStyle = '#5a2a10';
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      const r = i % 2 ? 2.2 : 6.5;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.6);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 220, 150, 0.35)';
+    [[10, -3, 4], [16, 3, 2.5], [4, 6, 2]].forEach(([x, y, r]) => {
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, TAU); ctx.fill();
+    });
+  } else if (broth.id === 'mala') {
+    ctx.fillStyle = 'rgba(255, 140, 40, 0.55)';
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath(); ctx.ellipse((rnd() - 0.5) * 46, (rnd() - 0.5) * 18, 2 + rnd() * 2.5, 1.2 + rnd() * 1.4, 0, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#e8321c';
+    [[-10, -3, 0.4], [8, 3, -0.3], [14, -4, 0.9]].forEach(([x, y, rot]) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 1.6, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    });
+    ctx.fillStyle = '#4a1208';
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath(); ctx.arc((rnd() - 0.5) * 40, (rnd() - 0.5) * 16, 1.1, 0, TAU); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#d92e1c';
+    for (let i = 0; i < 7; i++) {
+      ctx.beginPath(); ctx.ellipse((rnd() - 0.5) * 40, (rnd() - 0.5) * 16, 2.2, 1.3, rnd() * 3, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#d9c59a';
+    [[-9, 2, 0.3], [9, -3, -0.5]].forEach(([x, y, rot]) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    });
+  }
+}
+
+// 縮圖入口：id 為 broth_* 或夾料 id
+function drawArt(ctx, id, w, h) {
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.translate(w / 2, h / 2);
+  const scale = Math.min(w / 96, h / 72);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 7, 38, 20, 0, 0, TAU); ctx.fill();
+  if (id.startsWith('broth_')) drawBrothThumb(ctx, BROTHS.find(b => 'broth_' + b.id === id));
+  else if (ITEM_MAP[id]) drawItemThumb(ctx, ITEM_MAP[id]);
+  ctx.restore();
+}
+
+// 3D 葉菜貼圖：以 (0,0) 為中心、半徑約 10 畫一片
+function drawLeafSprite(ctx, id) {
+  const rnd = makeRng(hashStr('sprite|' + id));
+  switch (id) {
+    case 'cabbage': leaf2d(ctx, 0, 0, 10, 7.5, 0, '#c4e29b', 'rgba(255, 255, 255, 0.9)', 1.6, rnd); break;
+    case 'bok_choy': bokchoy2d(ctx, -1, 0, 0, 0.56); break;
+    case 'enoki': enoki2d(ctx, 1, 0, 0.62, rnd); break;
+    case 'kelp': kelp2d(ctx, 0, 0, 0.68); break;
+    case 'wood_ear': woodear2d(ctx, 0, 0, 9.5, rnd); break;
+  }
+}
+
+// 3D 配料貼圖：辣椒片、酸菜、蔥花、蒜泥、香菜
+function drawGarnishSprite(ctx, id, rnd) {
+  switch (id) {
+    case 'chili':
+      ctx.strokeStyle = '#d62f1f';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#f6d36a';
+      [[-1.5, -1], [1.8, 0.5], [0, 2]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.ellipse(x, y, 1.1, 0.7, 0, 0, TAU); ctx.fill();
+      });
+      break;
+    case 'pickles':
+      ctx.fillStyle = '#b3a43a';
+      blob2d(ctx, 0, 0, 8.5, rnd); ctx.fill();
+      ctx.strokeStyle = '#e2d67a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(0, -3, 6, 1); ctx.stroke();
+      break;
+    case 'scallion':
+      ctx.strokeStyle = '#3f9e3a';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#a8dc8a';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, TAU); ctx.stroke();
+      break;
+    case 'garlic':
+      [[-3, -2, 4.2], [3, -1, 3.8], [0, 3, 4]].forEach(([x, y, r]) => {
+        ctx.fillStyle = '#efe6cf';
+        blob2d(ctx, x, y, r, rnd); ctx.fill();
+      });
+      break;
+    case 'cilantro':
+      ctx.fillStyle = '#3e8e3a';
+      [[0, -4.5], [-4.2, 2], [4.2, 2]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(x, y, 4.2, 0, TAU); ctx.fill();
+      });
+      ctx.strokeStyle = '#9ccc80';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -4); ctx.moveTo(0, 1); ctx.lineTo(-4, 2); ctx.moveTo(0, 1); ctx.lineTo(4, 2); ctx.stroke();
+      break;
+  }
+}
+
+function blob2d(ctx, cx, cy, r, rnd, pts = 9) {
+  const ring = [];
+  for (let i = 0; i < pts; i++) {
+    const a = (i / pts) * TAU;
+    const rr = r * (0.75 + rnd() * 0.4);
+    ring.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const start = mid(ring[pts - 1], ring[0]);
+  ctx.beginPath();
+  ctx.moveTo(start[0], start[1]);
+  for (let i = 0; i < pts; i++) {
+    const m = mid(ring[i], ring[(i + 1) % pts]);
+    ctx.quadraticCurveTo(ring[i][0], ring[i][1], m[0], m[1]);
+  }
+  ctx.closePath();
+}
+
+// 麵條貼圖：圓形，外圍透明（3D 裡用 alphaTest 挖掉）
+function drawNoodleTex(ctx, S, noodle, broth) {
+  const t = noodle.tex;
+  const rnd = makeRng(hashStr('noodle|' + noodle.id));
+  ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, TAU); ctx.clip();
+  ctx.fillStyle = t.base;
+  ctx.fillRect(0, 0, S, S);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 140; i++) {
+    const x0 = rnd() * S;
+    const y0 = rnd() * S;
+    const a = rnd() * TAU;
+    const len = S * (0.25 + rnd() * 0.4);
+    ctx.strokeStyle = t.strands[i % 2];
+    ctx.lineWidth = t.w * (0.8 + rnd() * 0.4);
+    ctx.beginPath();
+    for (let s = 0; s <= 30; s++) {
+      const k = (s / 30) * len;
+      const wv = Math.sin(s * 1.6 + i) * t.w * 2.2 * t.wave * 4;
+      ctx.lineTo(x0 + Math.cos(a) * k - Math.sin(a) * wv, y0 + Math.sin(a) * k + Math.cos(a) * wv);
+    }
+    ctx.stroke();
+  }
+  // 吸了滷汁的顏色
+  ctx.fillStyle = broth.soupColor;
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(0, 0, S, S);
+  ctx.restore();
+}
+
+// 湯面貼圖：油花、辣油、枸杞
+function drawSoupTex(ctx, S, broth) {
+  const rnd = makeRng(hashStr('soup|' + broth.id));
+  const c = S / 2;
+  const g = ctx.createRadialGradient(c * 0.8, c * 0.75, 10, c, c, c);
+  g.addColorStop(0, shade(broth.soupColor, 0.18));
+  g.addColorStop(1, shade(broth.soupColor, -0.25));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const oil = broth.id === 'mala' ? 'rgba(255, 120, 30, 0.6)' : 'rgba(255, 215, 140, 0.25)';
+  const n = broth.id === 'mala' ? 60 : 28;
+  for (let i = 0; i < n; i++) {
+    const r = 2 + rnd() * 6;
+    ctx.fillStyle = oil;
+    ctx.beginPath(); ctx.ellipse(rnd() * S, rnd() * S, r, r * 0.8, rnd() * 3, 0, TAU); ctx.fill();
+  }
+  if (broth.id === 'mala') {
+    ctx.fillStyle = '#4a1208';
+    for (let i = 0; i < 40; i++) {
+      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 2.5, 0, TAU); ctx.fill();
+    }
+  }
+  if (broth.id === 'herbal') {
+    ctx.fillStyle = '#d92e1c';
+    for (let i = 0; i < 18; i++) {
+      ctx.beginPath(); ctx.ellipse(rnd() * S, rnd() * S, 6, 3.5, rnd() * 3, 0, TAU); ctx.fill();
+    }
+  }
+}
+
+/**
+ * ============================================================================
+ * 4. Three.js 立體滷味碗（單指 / 滑鼠拖曳轉動，雙指 / 滾輪縮放）
+ *    - 碗身用車床曲面（Lathe）做出來，內用是白瓷藍邊碗、外帶是牛皮紙碗
+ *    - 每份料依形狀做成丸子、方塊、圓柱、葉片…，一份一份往碗裡疊
+ *    - 加麵鋪在碗底、加湯會有湯面、辣度和配料撒在最上面
+ * ============================================================================
+ */
+let bowlView = null;
+
+// 碗的尺寸（單位約略為公分）
+const BOWL = { floorY: 0.35, rimY: 3.9, floorR: 3.0, rimR: 7.0, wall: 0.28 };
+const SOUP_LEVEL = 2.5;
+const DRY_LEVEL = 0.6;
+const NOODLE_R = 4.6;
+const NOODLE_H = 1.05;
+
+function clamp01(v) {
+  return Math.min(1, Math.max(0, v));
+}
+
+// 碗內壁在高度 y 的半徑
+function bowlInnerR(y) {
+  const t = clamp01((y - BOWL.floorY) / (BOWL.rimY - BOWL.floorY));
+  return BOWL.floorR + (BOWL.rimR - BOWL.floorR) * Math.pow(t, 0.55);
+}
+
+// 半徑 r 的位置，碗壁有多高（料放在碗邊會順著碗壁往上墊）
+function wallHeightAt(r) {
+  if (r <= BOWL.floorR) return BOWL.floorY;
+  const k = clamp01((r - BOWL.floorR) / (BOWL.rimR - BOWL.floorR));
+  return BOWL.floorY + (BOWL.rimY - BOWL.floorY) * Math.pow(k, 1 / 0.55);
+}
+
+function noodleTopAt(r) {
+  const k = 1 - (r * r) / (NOODLE_R * NOODLE_R);
+  return BOWL.floorY + (k > 0 ? NOODLE_H * Math.sqrt(k) : 0);
+}
+
+function easeOutBounce(x) {
+  const n1 = 7.5625;
+  const d1 = 2.75;
+  if (x < 1 / d1) return n1 * x * x;
+  if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75;
+  if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375;
+  return n1 * (x -= 2.625 / d1) * x + 0.984375;
+}
+
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+// 每種形狀的尺寸：bottom 中心到最低點、height 一塊的高度、foot 一份佔的半徑、spread 一份裡各塊的間距、stack 各塊往上疊多少
+function shapeInfo(item) {
+  switch (item.shape) {
+    case 'ball': return { bottom: item.r, height: item.r * 2, foot: item.r * 1.9, spread: item.r * 1.05, stack: 0 };
+    case 'block': {
+      const [w, h, d] = item.dims;
+      return { bottom: h / 2, height: h * (item.pieces || 1), foot: Math.max(w, d) * 0.6, spread: w * 0.18, stack: h * 0.85 };
+    }
+    case 'roll': return { bottom: 0.6, height: 1.2, foot: 1.3, spread: 0, stack: 0 };
+    case 'stick': return { bottom: 0.5, height: 1.0, foot: 1.6, spread: 0, stack: 0 };
+    case 'wing': return { bottom: 0.5, height: 1.0, foot: 1.6, spread: 0, stack: 0 };
+    case 'corn': return { bottom: 0.36, height: 0.72, foot: 1.4, spread: 0.55, stack: 0 };
+    case 'disc': return { bottom: 0.18, height: 0.7, foot: 1.5, spread: 0.75, stack: 0.14 };
+    case 'egg_small': return { bottom: 0.36, height: 0.72, foot: 1.2, spread: 0.52, stack: 0 };
+    case 'half_egg': return { bottom: 0.85, height: 0.85, foot: 1.6, spread: 0.95, stack: 0 };
+    case 'heart': return { bottom: 0.38, height: 0.75, foot: 1.3, spread: 0.62, stack: 0 };
+    case 'ring': return { bottom: 0.34, height: 0.9, foot: 1.4, spread: 0.78, stack: 0.12 };
+    case 'halfmoon': return { bottom: 0.21, height: 0.7, foot: 1.3, spread: 0.5, stack: 0.26 };
+    case 'floret': return { bottom: 0.1, height: 1.2, foot: 1.5, spread: 0.8, stack: 0 };
+    case 'leaf': return { bottom: 0.02, height: item.size * 0.12 + 0.2 * (item.pieces - 1), foot: item.size * 0.45, spread: item.size * 0.22, stack: 0.2 };
+  }
+  return { bottom: 0.5, height: 1, foot: 1.2, spread: 0.6, stack: 0 };
+}
+
+const PIECE_OFFSETS = {
+  1: [[0, 0]],
+  2: [[-1, 0.15], [1, -0.15]],
+  3: [[-0.9, 0.5], [0.9, 0.5], [0, -0.9]],
+  4: [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]]
+};
+
+// 每份料放的位置：先排中間一顆、內圈 6 份、外圈 10 份，滿了再往上疊
+const SLOT_PATTERN = [
+  { r: 0, a: 0 },
+  ...Array.from({ length: 6 }, (_, i) => ({ r: 2.2, a: (i / 6) * TAU })),
+  ...Array.from({ length: 10 }, (_, i) => ({ r: 4.2, a: (i / 10) * TAU + 0.31 }))
+];
+
+// 依夾料順序算出每份的位置與高度（真的往上堆：底下有料就墊在上面）
+function layoutPortions(list, hasNoodle) {
+  const placed = [];
+  list.forEach((id, i) => {
+    const item = ITEM_MAP[id];
+    const info = shapeInfo(item);
+    const rnd = makeRng(hashStr('slot|' + i));
+    const cyc = Math.floor(i / SLOT_PATTERN.length);
+    const q = SLOT_PATTERN[i % SLOT_PATTERN.length];
+    const a = q.a + cyc * 0.55 + (rnd() - 0.5) * 0.3;
+    const r = Math.max(0, q.r * (cyc ? 0.75 : 1) + (rnd() - 0.5) * 0.5);
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const floor = hasNoodle ? noodleTopAt(r) - 0.2 : BOWL.floorY;
+    let y = Math.max(floor, wallHeightAt(r + info.foot * 0.85) - 0.1);
+    placed.forEach(p => {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < (p.foot + info.foot) * 0.78) y = Math.max(y, p.top - 0.3);
+    });
+    placed.push({ index: i, id, item, info, x, z, y, foot: info.foot, top: y + info.height, rot: rnd() * TAU });
+  });
+  return placed;
+}
+
+// ---------- 幾何與材質（都有快取，換料時不重建） ----------
+
+const geoCache = {};
+function cachedGeo(key, make) {
+  if (!geoCache[key]) geoCache[key] = make();
+  return geoCache[key];
+}
+
+const matCache = {};
+function cachedMat(key, make) {
+  if (!matCache[key]) matCache[key] = make();
+  return matCache[key];
+}
+
+function canvasTexture(cvs, repeat = false) {
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  if (repeat) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+  }
+  return tex;
+}
+
+function makeCanvas(S, draw) {
+  const cvs = document.createElement('canvas');
+  cvs.width = S;
+  cvs.height = S;
+  draw(cvs.getContext('2d'), S);
+  return cvs;
+}
+
+// 有斑點的表面（貢丸、豆干、米血…）
+function speckleMaterial(item, rough = 0.5) {
+  return cachedMat('speck|' + item.id, () => {
+    const L = item.look;
+    const rnd = makeRng(hashStr('speck|' + item.id));
+    const cvs = makeCanvas(128, (ctx, S) => {
+      ctx.fillStyle = L.col;
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 50; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.08)';
+        ctx.beginPath(); ctx.ellipse(rnd() * S, rnd() * S, 6 + rnd() * 12, 4 + rnd() * 8, rnd() * 3, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = L.spec;
+      for (let i = 0; i < L.n; i++) {
+        ctx.beginPath(); ctx.ellipse(rnd() * S, rnd() * S, 0.8 + rnd() * 1.8, 0.6 + rnd() * 1.2, rnd() * 3, 0, TAU); ctx.fill();
+      }
+    });
+    return new THREE.MeshStandardMaterial({ map: canvasTexture(cvs, true), roughness: rough });
+  });
+}
+
+// 中間微微隆起的小丘（葉菜與配料貼圖用），貼圖外圍透明處挖掉
+function getMoundGeometry() {
+  return cachedGeo('mound', () => {
+    const geo = new THREE.PlaneGeometry(1, 1, 12, 12);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const k = 1 - (x * x + z * z) / (0.5 * 0.5);
+      pos.setY(i, k > 0 ? 0.03 + 0.1 * Math.sqrt(k) : 0);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+}
+
+function spriteMaterial(key, draw) {
+  return cachedMat('sprite|' + key, () => {
+    const cvs = makeCanvas(128, (ctx, S) => {
+      ctx.translate(S / 2, S / 2);
+      ctx.scale(S / 21.5, S / 21.5);
+      draw(ctx);
+    });
+    return new THREE.MeshStandardMaterial({ map: canvasTexture(cvs), alphaTest: 0.45, roughness: 0.55, side: THREE.DoubleSide });
+  });
+}
+
+function roundedBox(w, h, d) {
+  if (window.RoundedBoxGeometry) return new window.RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.18);
+  return new THREE.BoxGeometry(w, h, d);
+}
+
+function lying(geo) {
+  geo.rotateZ(Math.PI / 2);
+  return geo;
+}
+
+// 做出一塊料（回傳 Object3D，中心在原點）
+function buildPiece(item) {
+  const M = (geo, mat) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+  const id = item.id;
+  switch (item.shape) {
+    case 'ball':
+      return M(cachedGeo('ball|' + id, () => new THREE.SphereGeometry(item.r, 22, 16)), speckleMaterial(item, 0.45));
+    case 'block':
+      return M(cachedGeo('block|' + id, () => roundedBox(...item.dims)), speckleMaterial(item, id === 'duck_blood' ? 0.25 : 0.55));
+    case 'roll':
+      return M(cachedGeo('roll', () => lying(new THREE.CylinderGeometry(0.6, 0.6, 2.2, 18))), speckleMaterial(item, 0.5));
+    case 'stick':
+      return M(cachedGeo('stick', () => lying(new THREE.CapsuleGeometry(0.5, 2.4, 6, 14))), speckleMaterial(item, 0.55));
+    case 'wing': {
+      const geo = cachedGeo('wing', () => {
+        const g = lying(new THREE.CapsuleGeometry(0.62, 1.7, 6, 14));
+        g.scale(1, 0.8, 1.1);
+        return g;
+      });
+      return M(geo, speckleMaterial(item, 0.32));
+    }
+    case 'egg_small': {
+      const geo = cachedGeo('egg_small', () => {
+        const g = new THREE.SphereGeometry(0.42, 16, 12);
+        g.scale(1, 0.86, 1.3);
+        return g;
+      });
+      return M(geo, speckleMaterial(item, 0.3));
+    }
+    case 'heart': {
+      const geo = cachedGeo('heart', () => {
+        const g = new THREE.SphereGeometry(0.5, 16, 12);
+        g.scale(0.85, 0.75, 1.25);
+        return g;
+      });
+      return M(geo, speckleMaterial(item, 0.4));
+    }
+    case 'ring':
+      return M(cachedGeo('ring', () => {
+        const g = new THREE.TorusGeometry(0.6, 0.34, 10, 22);
+        g.rotateX(Math.PI / 2);
+        return g;
+      }), speckleMaterial(item, 0.35));
+    case 'corn': {
+      const mat = cachedMat('corn', () => {
+        const cvs = makeCanvas(128, (ctx, S) => {
+          ctx.fillStyle = '#efc04a';
+          ctx.fillRect(0, 0, S, S);
+          ctx.fillStyle = '#d9a52e';
+          for (let x = 4; x < S; x += 10) for (let y = 4; y < S; y += 12) {
+            ctx.beginPath(); ctx.ellipse(x + (y % 24 ? 5 : 0), y, 3, 4, 0, 0, TAU); ctx.fill();
+          }
+        });
+        return new THREE.MeshStandardMaterial({ map: canvasTexture(cvs), roughness: 0.5 });
+      });
+      return M(cachedGeo('corn', () => lying(new THREE.CylinderGeometry(0.16, 0.36, 2.2, 12))), mat);
+    }
+    case 'disc': {
+      const top = cachedMat('disc-top', () => {
+        const cvs = makeCanvas(128, (ctx, S) => {
+          ctx.fillStyle = '#b48e5e';
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#efe2c4';
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 7, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(170, 130, 80, 0.4)';
+          ctx.lineWidth = 2;
+          for (let i = 1; i < 8; i++) {
+            ctx.beginPath(); ctx.moveTo((S / 8) * i, 12); ctx.lineTo((S / 8) * i + 4, S - 12); ctx.stroke();
+          }
+        });
+        return new THREE.MeshStandardMaterial({ map: canvasTexture(cvs), roughness: 0.55 });
+      });
+      return M(cachedGeo('disc', () => new THREE.CylinderGeometry(0.95, 0.95, 0.36, 24)), [speckleMaterial(item, 0.55), top, top]);
+    }
+    case 'halfmoon': {
+      const geo = cachedGeo('halfmoon', () => {
+        const shape = new THREE.Shape();
+        shape.absarc(0, 0, 1.15, 0, Math.PI, false);
+        shape.lineTo(1.15, 0);
+        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 18 });
+        g.translate(0, -0.5, -0.18);
+        g.rotateX(-Math.PI / 2);
+        return g;
+      });
+      const white = cachedMat('fishcake-white', () => new THREE.MeshStandardMaterial({ color: 0xfbf6f0, roughness: 0.45 }));
+      const pink = cachedMat('fishcake-pink', () => new THREE.MeshStandardMaterial({ color: 0xec7493, roughness: 0.45 }));
+      return M(geo, [white, pink]);
+    }
+    case 'half_egg': {
+      const group = new THREE.Group();
+      const dome = M(cachedGeo('egg-dome', () => {
+        const g = new THREE.SphereGeometry(0.85, 20, 10, 0, TAU, Math.PI / 2, Math.PI / 2);
+        g.scale(1, 1, 1.25);
+        return g;
+      }), cachedMat('egg-dome', () => {
+        const m = speckleMaterial(item, 0.3).clone();
+        m.side = THREE.DoubleSide;
+        return m;
+      }));
+      const cap = M(cachedGeo('egg-cap', () => {
+        const g = new THREE.CircleGeometry(0.85, 24);
+        g.rotateX(-Math.PI / 2);
+        g.scale(1, 1, 1.25);
+        return g;
+      }), cachedMat('egg-cap', () => {
+        const cvs = makeCanvas(128, (ctx, S) => {
+          ctx.fillStyle = '#7a4a22';
+          ctx.fillRect(0, 0, S, S);
+          ctx.fillStyle = '#efe1c4';
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 6, 0, TAU); ctx.fill();
+          const yg = ctx.createRadialGradient(S / 2 - 6, S / 2 - 6, 2, S / 2, S / 2, S * 0.27);
+          yg.addColorStop(0, '#f6c24e');
+          yg.addColorStop(1, '#d9902a');
+          ctx.fillStyle = yg;
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.27, 0, TAU); ctx.fill();
+        });
+        return new THREE.MeshStandardMaterial({ map: canvasTexture(cvs), roughness: 0.5 });
+      }));
+      cap.position.y = 0.001;
+      group.add(dome, cap);
+      return group;
+    }
+    case 'floret': {
+      const group = new THREE.Group();
+      const head = M(cachedGeo('floret-head', () => {
+        const g = new THREE.IcosahedronGeometry(0.62, 1);
+        g.scale(1, 0.8, 1);
+        return g;
+      }), cachedMat('floret-head', () => new THREE.MeshStandardMaterial({ color: 0x3d7a2f, roughness: 0.75, flatShading: true })));
+      head.position.y = 0.5;
+      const stem = M(cachedGeo('floret-stem', () => new THREE.CylinderGeometry(0.18, 0.26, 0.7, 10)), cachedMat('floret-stem', () => new THREE.MeshStandardMaterial({ color: 0xb9d98e, roughness: 0.6 })));
+      stem.position.y = 0.15;
+      group.add(stem, head);
+      return group;
+    }
+    case 'leaf': {
+      const mesh = M(getMoundGeometry(), spriteMaterial(id, ctx => drawLeafSprite(ctx, id)));
+      mesh.scale.set(item.size, item.size * 0.9, item.size);
+      return mesh;
+    }
+  }
+  return M(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x888888 }));
+}
+
+// 3D 畫面底部的合計標籤文字
+function getMainLabelText(totals) {
+  const broth = getBrothInfo();
+  if (!broth) return '🥣 請先選滷汁（醬滷／麻辣／藥膳）';
+  const noodle = getNoodleInfo();
+  const parts = [broth.short, noodle ? noodle.name : null, state.soup ? '加湯' : null].filter(Boolean).join('・');
+  return `🥣 ${parts} ｜ 夾 ${state.items.length} 份 ｜ 🧂 鈉約 ${totals.sodium}mg（${Math.round((totals.sodium / DAILY_NA) * 100)}%）`;
+}
+
+class Bowl3D {
+  constructor(container) {
+    this.container = container;
+    this.labelLayer = document.getElementById('scene-labels');
+    this.mainLabel = document.getElementById('scene-main-label');
+    this.hint = document.getElementById('scene-hint');
+    this.size = { w: 1, h: 1 };
+    this.tweens = [];
+    this.camTween = null;
+    this.tmpVec = new THREE.Vector3();
+    this.homeDir = new THREE.Vector3(-3, 22, 17).normalize();
+    this.portionObjs = [];
+
+    // 渲染器 / 場景 / 相機
+    const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.prepend(renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.5, 200);
+
+    // 轉動控制：不給平移，限制不能轉到桌面底下
+    const controls = this.controls = new OrbitControls(this.camera, renderer.domElement);
+    controls.target.set(0.6, 1.4, 0.6);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.5;
+    controls.minDistance = 10;
+    controls.maxDistance = 50;
+    controls.minPolarAngle = 0.1;
+    controls.maxPolarAngle = 1.3;
+    controls.addEventListener('start', () => {
+      this.camTween = null;
+      this.hint.classList.add('hide');
+    });
+
+    this.buildLights();
+    this.buildTable();
+    this.buildBowl();
+
+    this.foodGroup = new THREE.Group();
+    this.scene.add(this.foodGroup);
+
+    this.setupPicking();
+    this.resize();
+    this.resetView(false);
+    new ResizeObserver(() => this.resize()).observe(container);
+
+    this.refresh();
+    renderer.setAnimationLoop(now => this.tick(now));
+    setTimeout(() => this.hint.classList.add('hide'), 6000);
+  }
+
+  buildLights() {
+    this.scene.add(new THREE.HemisphereLight(0xfff1e6, 0x2a140c, 1.6));
+    const sun = new THREE.DirectionalLight(0xffe6cc, 2.5);
+    sun.position.set(-8, 20, 11);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    const sc = sun.shadow.camera;
+    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15;
+    sc.near = 1; sc.far = 60;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    this.scene.add(sun);
+  }
+
+  // 深色木桌圓台 + 一雙筷子
+  buildTable() {
+    const board = new THREE.Mesh(
+      new THREE.CylinderGeometry(14, 14.5, 0.6, 72),
+      new THREE.MeshStandardMaterial({ color: 0x2e1c14, roughness: 0.65 })
+    );
+    board.position.y = -0.3;
+    board.receiveShadow = true;
+    this.scene.add(board);
+
+    this.chopMats = {
+      dine: new THREE.MeshStandardMaterial({ color: 0x5b2f1c, roughness: 0.35 }),
+      takeout: new THREE.MeshStandardMaterial({ color: 0xe2c48e, roughness: 0.8 })
+    };
+    const chopGeo = lying(new THREE.CylinderGeometry(0.1, 0.16, 12, 10));
+    this.chopsticks = [0, 1].map(i => {
+      const c = new THREE.Mesh(chopGeo, this.chopMats.dine);
+      c.position.set(9.2 + i * 0.45, 0.16, -1.5 + i * 0.5);
+      c.rotation.y = 1.25 + i * 0.05;
+      c.castShadow = true;
+      this.scene.add(c);
+      return c;
+    });
+  }
+
+  // 碗：車床曲面，內壁、碗口圓邊、外壁、碗腳一次轉出來
+  buildBowl() {
+    const { floorY, rimY, rimR, wall } = BOWL;
+    const pts = [new THREE.Vector2(0, floorY)];
+    for (let i = 0; i <= 28; i++) {
+      const y = floorY + (rimY - floorY) * (i / 28);
+      pts.push(new THREE.Vector2(bowlInnerR(y), y));
+    }
+    const cx = rimR + wall / 2;
+    for (let i = 1; i < 8; i++) {
+      const a = Math.PI - (i / 8) * Math.PI;
+      pts.push(new THREE.Vector2(cx + Math.cos(a) * (wall / 2), rimY + Math.sin(a) * (wall / 2)));
+    }
+    for (let i = 28; i >= 0; i--) {
+      const t = i / 28;
+      const y = floorY + (rimY - floorY) * t;
+      pts.push(new THREE.Vector2(bowlInnerR(y) + wall, y - 0.2 * (1 - t)));
+    }
+    pts.push(new THREE.Vector2(3.3, 0), new THREE.Vector2(2.6, 0), new THREE.Vector2(2.5, 0.1), new THREE.Vector2(0, 0.1));
+
+    this.bowlMats = {
+      dine: new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.18, side: THREE.DoubleSide }),
+      takeout: new THREE.MeshStandardMaterial({ color: 0xc9a46c, roughness: 0.9, side: THREE.DoubleSide })
+    };
+    const bowl = this.bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), this.bowlMats.dine);
+    bowl.castShadow = true;
+    bowl.receiveShadow = true;
+    this.scene.add(bowl);
+
+    // 內用：碗口藍邊 + 外壁一道藍線；外帶：紙碗紅色印刷帶
+    const band = (r, y, tube, color) => {
+      const geo = new THREE.TorusGeometry(r, tube, 8, 96);
+      geo.rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.3 }));
+      m.position.y = y;
+      this.scene.add(m);
+      return m;
+    };
+    this.dineBands = [
+      band(cx, rimY + 0.02, 0.155, 0x2f5fa7),
+      band(bowlInnerR(3.0) + wall + 0.015, 3.0 - 0.05, 0.05, 0x2f5fa7)
+    ];
+    this.takeoutBands = [
+      band(bowlInnerR(2.6) + wall + 0.02, 2.6 - 0.07, 0.12, 0xb8321f),
+      band(bowlInnerR(2.2) + wall + 0.02, 2.2 - 0.09, 0.05, 0xb8321f)
+    ];
+  }
+
+  setPack(pack) {
+    this.bowl.material = this.bowlMats[pack];
+    this.dineBands.forEach(m => { m.visible = pack === 'dine'; });
+    this.takeoutBands.forEach(m => { m.visible = pack === 'takeout'; });
+    this.chopsticks.forEach(c => { c.material = this.chopMats[pack]; });
+  }
+
+  // 點一下（沒有拖曳）碗裡的料：顯示那份料的名稱與份量
+  setupPicking() {
+    const el = this.renderer.domElement;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let down = null;
+
+    el.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY };
+    });
+    el.addEventListener('pointerup', e => {
+      const isTap = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6;
+      down = null;
+      if (!isTap) return;
+      const rect = el.getBoundingClientRect();
+      ndc.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, this.camera);
+      const hits = raycaster.intersectObjects(this.portionObjs, true);
+      const hit = hits.find(h => {
+        let o = h.object;
+        while (o && o.userData.portion === undefined) o = o.parent;
+        return !!o;
+      });
+      if (hit) {
+        let o = hit.object;
+        while (o.userData.portion === undefined) o = o.parent;
+        onPortionPick(o.userData.portion, hit.point);
+        return;
+      }
+      if (raycaster.intersectObject(this.bowl).length) onBowlPick();
+    });
+  }
+
+  resize() {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (!w || !h) return;
+    this.size = { w, h };
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // 預設視角：從前上方斜看；畫面越窄就退越遠，整個碗才放得進來
+  homePosition() {
+    const dist = 27 * Math.max(1, 1.5 / this.camera.aspect);
+    return this.homeDir.clone().multiplyScalar(dist).add(this.controls.target);
+  }
+
+  resetView(animate = true) {
+    const to = this.homePosition();
+    if (!animate) {
+      this.camera.position.copy(to);
+      this.controls.update();
+      return;
+    }
+    const target = this.controls.target;
+    const from = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(target));
+    const end = new THREE.Spherical().setFromVector3(to.clone().sub(target));
+    let dTheta = end.theta - from.theta;
+    dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+    this.camTween = { from, end, dTheta, start: performance.now(), dur: 650 };
+    playTone(500, 'sine', 0.06);
+  }
+
+  toScreen(x, y, z) {
+    const v = this.tmpVec.set(x, y, z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (-v.y * 0.5 + 0.5) * this.size.h };
+  }
+
+  addTween(dur, ease, apply, delay = 0) {
+    apply(ease(0));
+    this.tweens.push({ start: performance.now() + delay, dur, ease, apply });
+  }
+
+  tick(now) {
+    if (this.camTween) {
+      const tw = this.camTween;
+      const k = easeOutCubic(Math.min(1, (now - tw.start) / tw.dur));
+      const s = new THREE.Spherical(
+        tw.from.radius + (tw.end.radius - tw.from.radius) * k,
+        tw.from.phi + (tw.end.phi - tw.from.phi) * k,
+        tw.from.theta + tw.dTheta * k
+      );
+      this.camera.position.setFromSpherical(s).add(this.controls.target);
+      if (k >= 1) this.camTween = null;
+    }
+    this.controls.update();
+
+    this.tweens = this.tweens.filter(tw => {
+      const t = Math.min(1, Math.max(0, (now - tw.start) / tw.dur));
+      tw.apply(tw.ease(t));
+      return t < 1;
+    });
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dropIn(obj, delay = 0, height = 6) {
+    const toY = obj.position.y;
+    const fromY = toY + height;
+    this.addTween(560, easeOutBounce, k => { obj.position.y = fromY + (toY - fromY) * k; }, delay);
+  }
+
+  // 依目前 state 重新擺放麵、湯、每份料與配料
+  // anim：'noodle' 麵掉進碗 | 'soup' 湯倒進去 | 'garnish' 撒配料 | { portion: i } 第 i 份料掉進碗 | 'all' 全部依序掉進碗
+  refresh(anim = null, totals = calculateTotals()) {
+    this.tweens = [];
+    this.foodGroup.clear();
+    this.portionObjs = [];
+    this.setPack(state.pack);
+    this.mainLabel.textContent = getMainLabelText(totals);
+    this.mainLabel.classList.toggle('salty', totals.sodium > DAILY_NA);
+
+    const broth = BROTHS.find(b => b.id === state.broth);
+    if (!broth) return;
+    const noodle = NOODLES.find(n => n.id === state.noodle && n.id !== 'none');
+
+    // 湯：加湯是半碗湯，沒加湯也會留一點滷汁在碗底
+    const level = state.soup ? SOUP_LEVEL : DRY_LEVEL;
+    const soupMat = cachedMat('soup|' + broth.id, () => new THREE.MeshStandardMaterial({
+      map: canvasTexture(makeCanvas(256, (ctx, S) => drawSoupTex(ctx, S, broth))),
+      roughness: 0.08,
+      transparent: true,
+      opacity: 0.9
+    }));
+    const soupR = bowlInnerR(level);
+    const soup = new THREE.Mesh(cachedGeo('soup|' + level, () => {
+      const g = new THREE.CircleGeometry(soupR - 0.02, 72);
+      g.rotateX(-Math.PI / 2);
+      return g;
+    }), soupMat);
+    soup.position.y = level;
+    soup.receiveShadow = true;
+    this.foodGroup.add(soup);
+    if (anim === 'soup') {
+      const y0 = DRY_LEVEL;
+      this.addTween(650, easeOutCubic, k => {
+        const y = y0 + (level - y0) * k;
+        soup.position.y = y;
+        soup.scale.setScalar(bowlInnerR(y) / soupR);
+      });
+    }
+
+    // 麵：鋪在碗底的一坨
+    if (noodle) {
+      const mat = cachedMat(`noodle|${noodle.id}|${broth.id}`, () => new THREE.MeshStandardMaterial({
+        map: canvasTexture(makeCanvas(256, (ctx, S) => drawNoodleTex(ctx, S, noodle, broth))),
+        alphaTest: 0.4,
+        roughness: 0.45,
+        side: THREE.DoubleSide
+      }));
+      const mesh = new THREE.Mesh(cachedGeo('noodle-mound', () => {
+        const g = new THREE.PlaneGeometry(NOODLE_R * 2, NOODLE_R * 2, 32, 32);
+        g.rotateX(-Math.PI / 2);
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const r = Math.hypot(pos.getX(i), pos.getZ(i));
+          pos.setY(i, noodleTopAt(r) - BOWL.floorY + 0.06 * Math.sin(pos.getX(i) * 2.3) * Math.sin(pos.getZ(i) * 2.9));
+        }
+        g.computeVertexNormals();
+        return g;
+      }), mat);
+      mesh.position.y = BOWL.floorY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.foodGroup.add(mesh);
+      if (anim === 'noodle') this.dropIn(mesh, 0, 5);
+    }
+
+    // 每份料
+    const placed = layoutPortions(state.items, !!noodle);
+    placed.forEach(p => {
+      const group = new THREE.Group();
+      group.userData.portion = p.index;
+      group.position.set(p.x, p.y, p.z);
+      group.rotation.y = p.rot;
+      const n = p.item.pieces || 1;
+      const rnd = makeRng(hashStr(`piece|${p.index}|${p.id}`));
+      PIECE_OFFSETS[n].forEach(([ox, oz], k) => {
+        const piece = buildPiece(p.item);
+        const tilt = p.item.shape === 'leaf' ? 0.45 : 0.3;
+        piece.position.set(ox * p.info.spread, p.info.bottom + k * p.info.stack, oz * p.info.spread);
+        piece.rotation.set((rnd() - 0.5) * tilt, rnd() * TAU, (rnd() - 0.5) * tilt);
+        group.add(piece);
+      });
+      this.foodGroup.add(group);
+      this.portionObjs.push(group);
+      if (anim && anim.portion === p.index) this.dropIn(group);
+      if (anim === 'all') this.dropIn(group, p.index * 60);
+    });
+
+    this.addGarnish(placed, noodle, level, anim === 'garnish' || anim === 'all');
+  }
+
+  // 辣椒片與配料撒在最上面：位置的高度 = 附近最高的那份料
+  addGarnish(placed, noodle, level, animate) {
+    const heightAt = (x, z) => {
+      const r = Math.hypot(x, z);
+      let h = Math.max(level, noodle ? noodleTopAt(r) : BOWL.floorY);
+      placed.forEach(p => {
+        if (Math.hypot(p.x - x, p.z - z) < p.foot * 0.95) h = Math.max(h, p.top);
+      });
+      return h;
+    };
+    const spice = SPICE_LEVELS.find(s => s.id === state.spice);
+    const groups = [];
+    if (spice && spice.flakes) groups.push({ id: 'chili', count: spice.flakes, size: 0.6 });
+    CONDIMENTS.forEach(c => {
+      if (state.condiments.includes(c.id)) groups.push({ id: c.id, count: c.count, size: c.id === 'pickles' ? 0.85 : c.id === 'cilantro' ? 0.8 : 0.5 });
+    });
+    const spreadR = placed.length ? 5.0 : 4.0;
+    groups.forEach((g, gi) => {
+      const rnd = makeRng(hashStr(`garnish|${g.id}|${state.items.length}`));
+      const mesh = new THREE.InstancedMesh(getMoundGeometry(), spriteMaterial(g.id, ctx => drawGarnishSprite(ctx, g.id, makeRng(hashStr('g|' + g.id)))), g.count);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < g.count; i++) {
+        const a = rnd() * TAU;
+        const r = Math.sqrt(rnd()) * spreadR;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        dummy.position.set(x, heightAt(x, z) + 0.04 + gi * 0.01, z);
+        dummy.rotation.set((rnd() - 0.5) * 0.4, rnd() * TAU, (rnd() - 0.5) * 0.4);
+        const s = g.size * (0.85 + rnd() * 0.3);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      this.foodGroup.add(mesh);
+      if (animate) {
+        this.addTween(500, easeOutCubic, k => { mesh.position.y = (1 - k) * 2.5; }, gi * 80);
+      }
+    });
+  }
+
+  // 被點到的那份料彈一下
+  pulsePortion(index) {
+    const group = this.portionObjs[index];
+    if (!group) return;
+    this.addTween(420, x => x, k => group.scale.setScalar(1 + 0.25 * Math.sin(k * Math.PI)));
+  }
+
+  spawnFloatingTag(text, point = null, cls = '') {
+    const p = point ? this.toScreen(point.x, point.y + 0.6, point.z) : this.toScreen(0, BOWL.rimY + 2.4, 0);
+    const el = document.createElement('div');
+    el.className = 'scene-float' + (cls ? ' ' + cls : '');
+    el.textContent = text;
+    el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+    el.addEventListener('animationend', () => el.remove());
+    this.labelLayer.appendChild(el);
+  }
+}
+
+function show3DError() {
+  const hint = document.getElementById('scene-hint');
+  hint.textContent = '⚠️ 3D 滷味碗載入失敗（請確認網路），點餐功能仍可正常使用';
+  hint.classList.remove('hide');
+  document.getElementById('scene-reset').hidden = true;
+}
+
+/**
+ * ============================================================================
+ * 5. 三步驟點餐流程（① 滷汁加麵 → ② 夾料 → ③ 調味打包）與算錢・算卡路里・算重量・算鈉
+ * ============================================================================
+ */
+const STEP_NEXT_LABELS = {
+  1: '下一步：夾料 →',
+  2: '下一步：調味打包 →',
+  3: '🧾 結帳明細'
+};
+
+function getBrothInfo() {
+  return BROTHS.find(b => b.id === state.broth) || null;
+}
+
+function getNoodleInfo() {
+  const n = NOODLES.find(x => x.id === state.noodle);
+  return n && n.id !== 'none' ? n : null;
+}
+
+function itemsSubtotal() {
+  return state.items.reduce((s, id) => s + ITEM_MAP[id].price, 0);
+}
+
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function render(anim = null) {
+  const totals = calculateTotals();
+  updateUI(totals);
+  if (bowlView) bowlView.refresh(anim, totals);
+}
+
+function floatTag(text) {
+  if (bowlView) bowlView.spawnFloatingTag(text);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+const thumbCache = {};
+function getThumb(id) {
+  if (!thumbCache[id]) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 108;
+    cvs.height = 84;
+    drawArt(cvs.getContext('2d'), id, 108, 84);
+    thumbCache[id] = cvs.toDataURL();
+  }
+  return thumbCache[id];
+}
+
+// ---------- 步驟切換 ----------
+
+// 還沒選滷汁前，② ③ 步驟鎖住
+function goToStep(step) {
+  if (step < 1 || step > 3) return false;
+  if (step > 1 && !state.broth) {
+    playTone(220, 'square', 0.08);
+    showToast('請先選滷汁：醬滷／麻辣／藥膳');
+    return false;
+  }
+  state.step = step;
+  playTone(460, 'triangle', 0.06);
+  render();
+  return true;
+}
+
+function goNextStep() {
+  if (state.step < 3) {
+    goToStep(state.step + 1);
+  } else {
+    openCheckoutModal();
+  }
+}
+
+// 點碗裡的料：顯示那份料的份量，並把下方卡片閃一下
+function onPortionPick(index, point) {
+  const item = ITEM_MAP[state.items[index]];
+  if (!item) return;
+  playTone(640, 'sine', 0.06);
+  if (bowlView) {
+    bowlView.pulsePortion(index);
+    bowlView.spawnFloatingTag(`${item.name}（${item.unit}）${item.weight}g · ${item.kcal}kcal · $${item.price}`, point, 'info');
+  }
+  const ref = itemCardRefs[item.id];
+  if (ref && state.step === 2) {
+    ref.card.classList.add('flash');
+    ref.card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => ref.card.classList.remove('flash'), 700);
+  }
+}
+
+// 點到碗：還沒選滷汁就提示，否則跳到夾料
+function onBowlPick() {
+  if (!state.broth) {
+    playTone(220, 'square', 0.08);
+    showToast('先選一種滷汁，再來夾料');
+    return;
+  }
+  if (state.step !== 2) goToStep(2);
+}
+
+// ---------- ① 滷汁・加麵 ----------
+
+function selectBroth(id) {
+  const first = !state.broth;
+  state.broth = id;
+  playTone(560, 'triangle', 0.08);
+  render(first ? 'soup' : null);
+  const b = getBrothInfo();
+  floatTag(`${b.name}${b.surcharge ? ` +$${b.surcharge}` : ' 不加價'}`);
+}
+
+function selectNoodle(id) {
+  if (!state.broth) {
+    playTone(220, 'square', 0.08);
+    showToast('請先選滷汁，再決定要不要加麵');
+    return;
+  }
+  state.noodle = id;
+  playTone(id === 'none' ? 320 : 600, 'sine', 0.08);
+  render(id === 'none' ? null : 'noodle');
+  const n = getNoodleInfo();
+  if (n) floatTag(`+${n.name} ${n.weight}g | ${n.kcal}kcal | +$${n.price}`);
+}
+
+function toggleSoup() {
+  if (!state.broth) {
+    playTone(220, 'square', 0.08);
+    showToast('請先選滷汁，再決定要不要加湯');
+    return;
+  }
+  state.soup = !state.soup;
+  playTone(state.soup ? 580 : 320, 'sine', 0.08);
+  render(state.soup ? 'soup' : null);
+  if (state.soup) floatTag(`+加湯 ${SOUP.weight}g | 湯滷味`);
+}
+
+// ---------- ② 夾料 ----------
+
+function addItem(id) {
+  if (state.items.length >= MAX_PORTIONS) {
+    playTone(220, 'square', 0.08);
+    showToast(`碗裝滿了（最多 ${MAX_PORTIONS} 份），請先按「−」拿掉一些`);
+    return;
+  }
+  const before = itemsSubtotal();
+  state.items.push(id);
+  const item = ITEM_MAP[id];
+  playTone(item.group === 'meat' ? 500 : item.group === 'tofu' ? 560 : 640, 'square', 0.09);
+  render({ portion: state.items.length - 1 });
+  floatTag(`+${item.name}（${item.unit}）${item.weight}g | ${item.kcal}kcal | +$${item.price}`);
+  if (before < FREE_NOODLE_AT && itemsSubtotal() >= FREE_NOODLE_AT) {
+    showToast(getNoodleInfo() ? `🎁 夾料滿 $${FREE_NOODLE_AT}，${getNoodleInfo().name}免費！` : `🎁 夾料滿 $${FREE_NOODLE_AT}，回 ① 加麵就免費！`);
+  }
+}
+
+// 「−」：拿掉最後夾的那一份
+function removeItem(id) {
+  const idx = state.items.lastIndexOf(id);
+  if (idx === -1) return;
+  state.items.splice(idx, 1);
+  playTone(280, 'sine', 0.08);
+  render();
+}
+
+// ---------- ③ 調味・打包 ----------
+
+function setSpice(level) {
+  state.spice = level;
+  playTone(380 + level * 80, level >= 3 ? 'sawtooth' : 'sine', 0.08);
+  render('garnish');
+  if (level === 4) showToast('🔥 爆辣！記得配飲料');
+}
+
+function toggleCondiment(id) {
+  const i = state.condiments.indexOf(id);
+  if (i === -1) state.condiments.push(id);
+  else state.condiments.splice(i, 1);
+  playTone(i === -1 ? 600 : 320, 'sine', 0.07);
+  render(i === -1 ? 'garnish' : null);
+}
+
+function setPack(id) {
+  state.pack = id;
+  playTone(520, 'triangle', 0.07);
+  render();
+  const p = PACKS.find(x => x.id === id);
+  floatTag(`${p.name}${p.price ? ` +$${p.price}` : ''}`);
+}
+
+// 計算總重量 (g)、總卡路里 (kcal)、鈉 (mg)、總金額 ($) 與滿額送麵
+function calculateTotals() {
+  const broth = getBrothInfo();
+  const noodle = getNoodleInfo();
+  let itemWeight = 0;
+  let itemKcal = 0;
+  let itemPrice = 0;
+  state.items.forEach(id => {
+    const t = ITEM_MAP[id];
+    itemWeight += t.weight;
+    itemKcal += t.kcal;
+    itemPrice += t.price;
+  });
+
+  let totalWeight = itemWeight;
+  let totalKcal = itemKcal;
+  let rawPrice = itemPrice;
+  let sodium = 0;
+  let absorbKcal = 0;
+
+  if (broth) {
+    rawPrice += broth.surcharge;
+    absorbKcal = Math.round(itemWeight * broth.absorb);
+    totalKcal += absorbKcal;
+    sodium += itemWeight * broth.naPerG;
+    if (noodle) {
+      totalWeight += noodle.weight;
+      totalKcal += noodle.kcal;
+      rawPrice += noodle.price;
+      sodium += noodle.weight * broth.naPerG * 0.7;
+    }
+    if (state.soup) {
+      totalWeight += SOUP.weight;
+      totalKcal += broth.soupKcal;
+      sodium += SOUP.weight * broth.soupNaPerG;
+    }
+    const spice = SPICE_LEVELS.find(s => s.id === state.spice);
+    if (spice) {
+      totalKcal += spice.kcal;
+      sodium += spice.na;
+    }
+    state.condiments.forEach(cid => {
+      const c = CONDIMENTS.find(x => x.id === cid);
+      totalWeight += c.weight;
+      totalKcal += c.kcal;
+      sodium += c.na;
+    });
+    rawPrice += PACKS.find(p => p.id === state.pack).price;
+  }
+
+  // 夾料滿 $120，加的麵免費
+  const discount = (noodle && itemPrice >= FREE_NOODLE_AT) ? noodle.price : 0;
+  const finalPrice = Math.max(0, rawPrice - discount);
+
+  return { totalWeight, totalKcal, rawPrice, discount, finalPrice, itemPrice, itemWeight, absorbKcal, sodium: Math.round(sodium) };
+}
+
+// ---------- 建立介面元素（只在啟動時跑一次） ----------
+
+const brothCardRefs = {};
+function buildBrothCards() {
+  const grid = document.getElementById('broth-grid');
+  BROTHS.forEach(b => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'choice-card';
+    card.innerHTML = `
+      <span class="dish-badge-count" hidden>✓</span>
+      <span class="dish-thumb-wrap"><img class="dish-thumb" src="${getThumb('broth_' + b.id)}" alt=""></span>
+      <span class="choice-name">${b.name}</span>
+      <span class="choice-desc">${b.desc}</span>
+      <span class="dish-meta"><span class="k-tag">吸附 +${Math.round(b.absorb * 100)}卡/100g</span></span>
+      <span class="dish-price-tag">${b.surcharge ? `+$${b.surcharge}` : '不加價'}</span>`;
+    card.onclick = () => selectBroth(b.id);
+    grid.appendChild(card);
+    brothCardRefs[b.id] = { card, badge: card.querySelector('.dish-badge-count') };
+  });
+}
+
+function makeOptButton(parentId, label, small, onClick, extra = false) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'opt-btn' + (extra ? ' extra-btn' : '');
+  btn.innerHTML = `${label}<small>${small}</small>`;
+  btn.onclick = onClick;
+  document.getElementById(parentId).appendChild(btn);
+  return btn;
+}
+
+const optRefs = { noodle: {}, spice: {}, condiment: {}, pack: {} };
+function buildOptionButtons() {
+  NOODLES.forEach(n => {
+    optRefs.noodle[n.id] = makeOptButton('noodle-buttons', n.name, n.id === 'none' ? '—' : `${n.weight}g·$${n.price}`, () => selectNoodle(n.id));
+  });
+  optRefs.soup = makeOptButton('noodle-buttons', '+加湯', `+${SOUP.weight}g·$0`, toggleSoup, true);
+  SPICE_LEVELS.forEach(s => {
+    optRefs.spice[s.id] = makeOptButton('spice-buttons', s.name, s.kcal ? `+${s.kcal}卡` : '原味', () => setSpice(s.id));
+  });
+  CONDIMENTS.forEach(c => {
+    optRefs.condiment[c.id] = makeOptButton('condiment-buttons', `+${c.name}`, '免費', () => toggleCondiment(c.id), true);
+  });
+  PACKS.forEach(p => {
+    optRefs.pack[p.id] = makeOptButton('pack-buttons', p.name, p.price ? `+$${p.price}（碗＋袋）` : '$0', () => setPack(p.id));
+  });
+}
+
+const itemCardRefs = {};
+function buildItemGrid() {
+  const grid = document.getElementById('grid-items');
+  ITEM_GROUPS.forEach(group => {
+    const title = document.createElement('div');
+    title.className = 'grid-section-title';
+    title.textContent = group.title;
+    grid.appendChild(title);
+    ITEMS.filter(t => t.group === group.id).forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'dish-card';
+      card.innerHTML = `
+        <button class="dish-pick" type="button">
+          <span class="dish-thumb-wrap"><img class="dish-thumb" src="${getThumb(t.id)}" alt=""></span>
+          <span class="dish-name">${t.name}</span>
+          <span class="dish-meta">${t.unit}<br><span class="w-tag">${t.weight}g</span> · <span class="k-tag">${t.kcal}卡</span></span>
+          <span class="dish-price-tag">$${t.price}</span>
+        </button>
+        <button class="dish-remove-btn" type="button" aria-label="拿掉一份${t.name}" hidden>−</button>
+        <span class="dish-badge-count" hidden></span>`;
+      card.querySelector('.dish-pick').onclick = () => addItem(t.id);
+      card.querySelector('.dish-remove-btn').onclick = () => removeItem(t.id);
+      grid.appendChild(card);
+      itemCardRefs[t.id] = {
+        card,
+        removeBtn: card.querySelector('.dish-remove-btn'),
+        badge: card.querySelector('.dish-badge-count')
+      };
+    });
+  });
+}
+
+function buildCashButtons() {
+  const wrap = document.getElementById('cash-btns');
+  const options = [{ key: 'exact', label: '付剛好' }, ...CASH_BILLS.map(b => ({ key: b, label: `$${b}` }))];
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cash-btn';
+    btn.textContent = opt.label;
+    btn.dataset.key = opt.key;
+    btn.onclick = () => setCashChoice(opt.key);
+    wrap.appendChild(btn);
+  });
+}
+
+// ---------- 更新畫面 ----------
+
+function setPressed(btn, on) {
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', on);
+}
+
+function updateUI(totals = calculateTotals()) {
+  const broth = getBrothInfo();
+  const noodle = getNoodleInfo();
+  const spice = SPICE_LEVELS.find(s => s.id === state.spice);
+
+  // 1. 頂部三合一數據
+  setText('ui-total-weight', `${totals.totalWeight} g`);
+  setText('ui-total-kcal', `${totals.totalKcal} kcal`);
+  setText('ui-total-price', `NT$ ${totals.finalPrice}`);
+
+  // 2. 三步驟導覽與面板切換
+  const condNames = state.condiments.map(id => CONDIMENTS.find(c => c.id === id).name).join('');
+  const stepDone = { 1: !!broth, 2: state.items.length > 0, 3: !!spice };
+  const stepSub = {
+    1: broth ? [broth.short, noodle ? noodle.name : null, state.soup ? '加湯' : null].filter(Boolean).join('・') : '醬滷／麻辣／藥膳',
+    2: `已夾 ${state.items.length} 份・$${totals.itemPrice}`,
+    3: spice ? `${spice.name}${condNames ? '・' + condNames : ''}` : '辣度・酸菜蔥花'
+  };
+  [1, 2, 3].forEach(n => {
+    const isActive = state.step === n;
+    const showDone = stepDone[n] && !isActive;
+    const tab = document.getElementById(`step-tab-${n}`);
+    tab.classList.toggle('active', isActive);
+    tab.classList.toggle('done', showDone);
+    tab.classList.toggle('locked', n > 1 && !broth);
+    if (isActive) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+    setText(`step-num-${n}`, showDone ? '✓' : n);
+    setText(`step-sub-${n}`, stepSub[n]);
+    document.getElementById(`panel-${n}`).hidden = !isActive;
+  });
+
+  // ① 滷汁・加麵
+  const noodleFree = noodle && totals.itemPrice >= FREE_NOODLE_AT;
+  setText('ui-broth-detail', broth
+    ? `滷汁${broth.surcharge ? ` +$${broth.surcharge}` : ''}${noodle ? `・${noodle.name} ${noodleFree ? '免費' : '$' + noodle.price}` : ''}${state.soup ? '・湯滷味' : ''}`
+    : '先選一種滷汁 👇');
+  BROTHS.forEach(b => {
+    const ref = brothCardRefs[b.id];
+    const isSel = state.broth === b.id;
+    ref.card.classList.toggle('selected', isSel);
+    ref.card.setAttribute('aria-pressed', isSel);
+    ref.badge.hidden = !isSel;
+  });
+  NOODLES.forEach(n => setPressed(optRefs.noodle[n.id], state.noodle === n.id));
+  setPressed(optRefs.soup, state.soup);
+
+  // ② 夾料
+  setText('ui-item-hint', `已夾 ${state.items.length}/${MAX_PORTIONS} 份・夾料 $${totals.itemPrice}`);
+  ITEMS.forEach(t => {
+    const ref = itemCardRefs[t.id];
+    const count = state.items.filter(id => id === t.id).length;
+    ref.card.classList.toggle('selected', count > 0);
+    ref.removeBtn.hidden = count === 0;
+    ref.badge.hidden = count === 0;
+    ref.badge.textContent = `×${count}`;
+  });
+
+  // ③ 調味・打包
+  const pct = Math.round((totals.sodium / DAILY_NA) * 100);
+  const hintEl = document.getElementById('ui-season-hint');
+  hintEl.textContent = `🧂 鈉約 ${totals.sodium}mg・每日建議的 ${pct}%`;
+  hintEl.classList.toggle('salty', totals.sodium > DAILY_NA);
+  SPICE_LEVELS.forEach(s => setPressed(optRefs.spice[s.id], state.spice === s.id));
+  CONDIMENTS.forEach(c => setPressed(optRefs.condiment[c.id], state.condiments.includes(c.id)));
+  PACKS.forEach(p => setPressed(optRefs.pack[p.id], state.pack === p.id));
+
+  updateBottomBar(totals, broth, noodle);
+}
+
+function updateBottomBar(totals, broth, noodle) {
+  // 滿額送麵進度：還差多少直接講清楚
+  const dealEl = document.getElementById('ui-deal-hint');
+  const reached = totals.itemPrice >= FREE_NOODLE_AT;
+  if (reached && noodle) {
+    dealEl.textContent = `🎁 夾料滿 $${FREE_NOODLE_AT}，${noodle.name}免費（折 $${noodle.price}）`;
+  } else if (reached) {
+    dealEl.textContent = `🎁 夾料已滿 $${FREE_NOODLE_AT}，回 ① 加麵就免費`;
+  } else {
+    dealEl.textContent = `🎁 夾料再 $${FREE_NOODLE_AT - totals.itemPrice} 就滿 $${FREE_NOODLE_AT}，加麵免費`;
+  }
+  dealEl.classList.toggle('unlocked', reached);
+
+  document.getElementById('btn-back').hidden = state.step === 1;
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.disabled = state.step === 1 && !broth;
+  nextBtn.classList.toggle('ready',
+    (state.step === 2 && state.items.length >= 5) || (state.step === 3 && state.spice !== null && state.items.length > 0));
+  setText('ui-next-label', nextBtn.disabled ? '請先選滷汁' : STEP_NEXT_LABELS[state.step]);
+  setText('ui-checkout-btn-text', `NT$ ${totals.finalPrice}`);
+}
+
+// ---------- 頂部按鈕 ----------
+
+// 隨機夾一碗：6 ~ 11 份，每類都有
+function randomBowl() {
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  state.broth = pick(BROTHS).id;
+  state.noodle = Math.random() < 0.2 ? 'none' : pick(NOODLES.slice(1)).id;
+  state.soup = Math.random() < 0.35;
+  const count = 6 + Math.floor(Math.random() * 6);
+  state.items = Array.from({ length: count }, (_, i) => {
+    const group = ITEM_GROUPS[i % ITEM_GROUPS.length].id;
+    return pick(ITEMS.filter(t => t.group === group)).id;
+  }).sort(() => Math.random() - 0.5);
+  state.spice = pick(SPICE_LEVELS).id;
+  state.condiments = CONDIMENTS.filter(() => Math.random() < 0.5).map(c => c.id);
+  state.pack = Math.random() < 0.5 ? 'dine' : 'takeout';
+  state.step = 3;
+
+  playTone(680, 'triangle', 0.12);
+  render('all');
+}
+
+// 清空重來：回到 ① 選滷汁
+function clearAll() {
+  Object.assign(state, {
+    step: 1,
+    broth: null,
+    noodle: 'none',
+    soup: false,
+    items: [],
+    spice: null,
+    condiments: [],
+    pack: 'dine'
+  });
+  playTone(300, 'sine', 0.1);
+  render();
+}
+
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  try {
+    localStorage.setItem('luwei-sound', state.soundOn ? '1' : '0');
+  } catch (e) {}
+  updateSoundButton();
+  playTone(600, 'sine', 0.06);
+}
+
+function updateSoundButton() {
+  const btn = document.getElementById('btn-sound');
+  btn.textContent = state.soundOn ? '🔊' : '🔇';
+  btn.setAttribute('aria-pressed', state.soundOn);
+}
+
+// ---------- 結帳與找錢明細 Modal ----------
+
+function openCheckoutModal() {
+  playTone(740, 'triangle', 0.12);
+  const totals = calculateTotals();
+  const broth = getBrothInfo();
+  const noodle = getNoodleInfo();
+  const rows = [];
+
+  if (broth) {
+    rows.push({
+      title: `【① 滷汁】${broth.name}`,
+      sub: `料吸附滷汁 約 +${totals.absorbKcal} kcal`,
+      price: broth.surcharge
+    });
+    if (noodle) {
+      rows.push({
+        title: `【① 加麵】${noodle.name}${totals.discount ? '（滿額免費）' : ''}`,
+        sub: `重量 ${noodle.weight}g ｜ 熱量 ${noodle.kcal} kcal`,
+        price: noodle.price
+      });
+    }
+    if (state.soup) {
+      rows.push({ title: `【① 加湯】${SOUP.name}`, sub: `重量 ${SOUP.weight}g ｜ 熱量 ${broth.soupKcal} kcal`, price: 0 });
+    }
+  } else {
+    rows.push({ title: '【① 滷汁】（尚未選滷汁）', sub: '重量 0g ｜ 熱量 0 kcal', price: 0, muted: true });
+  }
+
+  // 同一種料合併成一行：豆干 ×3
+  const counts = {};
+  state.items.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+  if (state.items.length === 0) {
+    rows.push({ title: '【② 夾料】（還沒夾）', sub: '重量 0g ｜ 熱量 0 kcal', price: 0, muted: true });
+  }
+  ITEMS.filter(t => counts[t.id]).forEach(t => {
+    const n = counts[t.id];
+    rows.push({
+      title: `【② 夾料】${t.name} ×${n}`,
+      sub: `每份 ${t.unit} ｜ 重量 ${t.weight * n}g ｜ 熱量 ${t.kcal * n} kcal`,
+      price: t.price * n
+    });
+  });
+
+  const spice = SPICE_LEVELS.find(s => s.id === state.spice);
+  const condNames = state.condiments.map(id => CONDIMENTS.find(c => c.id === id).name);
+  rows.push({
+    title: `【③ 調味】${spice ? spice.name : '辣度未選'}${condNames.length ? '・' + condNames.join('、') : ''}`,
+    sub: '辣度與配料免費',
+    price: 0,
+    muted: !spice
+  });
+  const pack = PACKS.find(p => p.id === state.pack);
+  rows.push({ title: `【③ 打包】${pack.name}`, sub: pack.price ? '紙碗＋提袋' : '店內用餐', price: pack.price });
+
+  document.getElementById('receipt-items').innerHTML = rows.map(r => `
+    <div class="receipt-row${r.muted ? ' muted' : ''}">
+      <div class="receipt-row-left">
+        <strong>${r.title}</strong>
+        <span class="receipt-row-sub">${r.sub}</span>
+      </div>
+      <div class="receipt-price">NT$ ${r.price}</div>
+    </div>`).join('');
+
+  const pct = Math.round((totals.sodium / DAILY_NA) * 100);
+  document.getElementById('receipt-summary').innerHTML = `
+    <div class="summary-line"><span>⚖️ 滷味總重量：</span><span>${totals.totalWeight} g</span></div>
+    <div class="summary-line"><span>🔥 滷味總熱量：</span><span>${totals.totalKcal} kcal</span></div>
+    <div class="summary-line${totals.sodium > DAILY_NA ? ' salty' : ''}"><span>🧂 鈉含量約：</span><span>${totals.sodium} mg（每日 ${pct}%）</span></div>
+    <div class="summary-line"><span>原價小計：</span><span>NT$ ${totals.rawPrice}</span></div>
+    ${totals.discount > 0 ? `<div class="summary-line discount"><span>🎁 夾料滿 $${FREE_NOODLE_AT}，加麵免費：</span><span>- NT$ ${totals.discount}</span></div>` : ''}
+    <div class="summary-line total"><span>應付總金額：</span><span>NT$ ${totals.finalPrice}</span></div>
+  `;
+
+  // 不預設顧客身上有多少錢：每次結帳都從「未選」開始
+  state.cashChoice = null;
+  state.customCash = null;
+  document.getElementById('cash-input').value = '';
+  updateCashChangeUI();
+
+  document.getElementById('checkout-modal').classList.add('show');
+}
+
+function closeCheckoutModal() {
+  document.getElementById('checkout-modal').classList.remove('show');
+}
+
+function setCashChoice(key) {
+  state.cashChoice = key;
+  state.customCash = null;
+  document.getElementById('cash-input').value = '';
+  playTone(560, 'sine', 0.05);
+  updateCashChangeUI();
+}
+
+function setPaidCashFromInput(value) {
+  const amount = Math.floor(Number(value));
+  if (value === '' || !Number.isFinite(amount) || amount < 0) {
+    state.cashChoice = null;
+    state.customCash = null;
+  } else {
+    state.cashChoice = 'custom';
+    state.customCash = amount;
+  }
+  updateCashChangeUI();
+}
+
+function getPaidAmount(finalPrice) {
+  switch (state.cashChoice) {
+    case null: return null;
+    case 'exact': return finalPrice;
+    case 'custom': return state.customCash;
+    default: return state.cashChoice;
+  }
+}
+
+function updateCashChangeUI() {
+  const { finalPrice } = calculateTotals();
+
+  document.querySelectorAll('#cash-btns .cash-btn').forEach(btn => {
+    const key = btn.dataset.key === 'exact' ? 'exact' : Number(btn.dataset.key);
+    btn.classList.toggle('active', state.cashChoice === key);
+    btn.classList.toggle('short', key !== 'exact' && key < finalPrice);
+  });
+
+  const paid = getPaidAmount(finalPrice);
+  const resEl = document.getElementById('cash-change-result');
+  resEl.classList.toggle('pending', paid === null);
+  resEl.classList.toggle('short', paid !== null && paid < finalPrice);
+
+  if (paid === null) {
+    resEl.textContent = `應付 NT$ ${finalPrice}，請點選或輸入顧客付了多少`;
+  } else if (paid < finalPrice) {
+    resEl.textContent = `⚠️ 付 $${paid} 不足，還差 NT$ ${finalPrice - paid}`;
+  } else {
+    resEl.textContent = `✅ 收您 $${paid}，應找零 NT$ ${paid - finalPrice}`;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeCheckoutModal();
+});
+
+// 初始化介面與 3D 滷味碗
+window.onload = function () {
+  try {
+    state.soundOn = localStorage.getItem('luwei-sound') !== '0';
+  } catch (e) {}
+
+  buildBrothCards();
+  buildOptionButtons();
+  buildItemGrid();
+  buildCashButtons();
+  updateSoundButton();
+  updateUI();
+
+  // Three.js 從 CDN 以 module 載入；載入失敗或裝置不支援 WebGL 時，點餐功能照常可用
+  const start3D = () => {
+    if (bowlView) return;
+    try {
+      bowlView = new Bowl3D(document.getElementById('scene-3d'));
+    } catch (e) {
+      console.error(e);
+      show3DError();
+    }
+  };
+  if (window.THREE && window.OrbitControls) {
+    start3D();
+  } else {
+    window.addEventListener('three-ready', start3D, { once: true });
+    setTimeout(() => { if (!bowlView) show3DError(); }, 10000);
+  }
+};
+</script>
+</body>
+</html>
